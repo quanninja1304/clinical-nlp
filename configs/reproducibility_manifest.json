@@ -1,0 +1,61 @@
+{
+  "schema_version": "clinical-nlp-reproducibility-v1",
+  "project": "clinical-nlp-round-1",
+  "python": {
+    "verified_version": "3.12.3",
+    "minimum_version": "3.11",
+    "requirements": "requirements.txt",
+    "conda_environment": "environment.yml"
+  },
+  "source": {
+    "package_root": "clinical_nlp",
+    "batch_cli": "scripts/run_batch_inference.py",
+    "verification_scripts": "scripts/verify"
+  },
+  "data": {
+    "training_root": "data/training",
+    "seed": "data/training/splits/seed.jsonl",
+    "dev": "data/training/splits/dev.jsonl",
+    "silver": "data/training/splits/silver.jsonl",
+    "audit": "data/training/splits/audit.jsonl",
+    "terminology_root": "data/terminology/minimal",
+    "icd10_terms": "data/terminology/minimal/icd10_terms.tsv",
+    "rxnorm_terms": "data/terminology/minimal/rxnorm_terms.tsv",
+    "aliases": "data/terminology/minimal/aliases.tsv"
+  },
+  "model": {
+    "registry": "configs/runtime_constraints.json",
+    "name": "rule-based-clinical-nlp-baseline",
+    "source": "project-local deterministic rules",
+    "local_path": "clinical_nlp",
+    "parameter_count": 0,
+    "weights_required": false,
+    "normal_inference_network_required": false
+  },
+  "thresholds": {
+    "selected": "configs/tuning/selected_thresholds.json",
+    "tuned_on": "data/training/splits/dev.jsonl",
+    "official_test_usage": "forbidden"
+  },
+  "commands": {
+    "setup": "python -m pip install -r requirements.txt",
+    "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
+    "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
+    "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
+    "error_analysis": "python scripts/verify/error_analysis_report.py",
+    "batch_inference": "python scripts/run_batch_inference.py --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
+    "package_validation": "python scripts/verify/check_submission_package.py output.zip --input-dir test/input",
+    "rehearsal": "python scripts/verify/check_reproducibility_package.py"
+  },
+  "known_limitations": [
+    "Deterministic rule-based baseline only; no trained neural model.",
+    "Minimal synthetic internal seed/dev data.",
+    "Local terminology fixture coverage is intentionally small.",
+    "No external APIs or normal-inference network calls."
+  ],
+  "hardware_assumptions": {
+    "normal_inference": "CPU-only",
+    "gpu_required": false,
+    "future_target_gpu": "RTX 3090 24GB for optional future local model work"
+  }
+}

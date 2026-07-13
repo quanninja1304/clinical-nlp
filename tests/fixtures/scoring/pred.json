@@ -1,0 +1,47 @@
+{
+  "exact": [
+    {
+      "text": "headache",
+      "position": [0, 8],
+      "type": "TRI\u1ec6U_CH\u1ee8NG",
+      "assertions": [],
+      "candidates": []
+    }
+  ],
+  "wrong_type": [
+    {
+      "text": "pneumonia",
+      "position": [0, 9],
+      "type": "TRI\u1ec6U_CH\u1ee8NG",
+      "assertions": [],
+      "candidates": []
+    }
+  ],
+  "empty_assertions": [
+    {
+      "text": "fever",
+      "position": [0, 5],
+      "type": "TRI\u1ec6U_CH\u1ee8NG",
+      "assertions": [],
+      "candidates": []
+    }
+  ],
+  "multi_code": [
+    {
+      "text": "asthma",
+      "position": [0, 6],
+      "type": "CH\u1ea8N_\u0110O\u00c1N",
+      "assertions": [],
+      "candidates": ["J46", "J47"]
+    }
+  ],
+  "extra_candidate": [
+    {
+      "text": "aspirin",
+      "position": [0, 7],
+      "type": "THU\u1ed0C",
+      "assertions": [],
+      "candidates": ["1191", "161", "999"]
+    }
+  ]
+}

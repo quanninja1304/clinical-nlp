@@ -1,0 +1,186 @@
+import json
+
+from clinical_nlp.runtime import API_CREDENTIAL_NAMES, evaluate_runtime_constraints
+
+
+def _write_config(tmp_path, config):
+    config_path = tmp_path / "runtime_constraints.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    return config_path
+
+
+def _base_config(tmp_path):
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    source_dir = tmp_path / "src"
+    source_dir.mkdir()
+    (source_dir / "pipeline.py").write_text("def predict(text):\n    return []\n", encoding="utf-8")
+    return {
+        "models": [
+            {
+                "name": "local-rules",
+                "source": "project-local fixture",
+                "local_path": "model",
+                "parameter_count": 0,
+            }
+        ],
+        "pipeline_stages": [
+            {
+                "name": "batch_inference",
+                "implementation": "fixture.pipeline",
+                "external_api": False,
+                "network_required": False,
+                "normal_inference_credentials": [],
+            }
+        ],
+        "scan_paths": ["src"],
+        "weight_download_credentials": [],
+    }
+
+
+def _evaluate(tmp_path, config, env=None):
+    config_path = _write_config(tmp_path, config)
+    return evaluate_runtime_constraints(
+        config_path.name,
+        project_root=tmp_path,
+        env={} if env is None else env,
+    )
+
+
+def test_default_runtime_registry_passes():
+    report = evaluate_runtime_constraints(env={})
+
+    assert report.passed is True
+    assert report.models_checked == 1
+    assert report.stages_checked == 4
+    assert report.scanned_files >= 1
+
+
+def test_credential_scan_includes_required_api_names():
+    assert set(API_CREDENTIAL_NAMES) >= {
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GENAI_API_KEY",
+        "GEMINI_API_KEY",
+        "AZURE_OPENAI_API_KEY",
+        "COHERE_API_KEY",
+        "MISTRAL_API_KEY",
+        "TOGETHER_API_KEY",
+        "GROQ_API_KEY",
+    }
+
+
+def test_fails_when_model_exceeds_9b_parameters(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0]["parameter_count"] = 9_000_000_001
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert _issue_codes(report) == {"model_too_large"}
+
+
+def test_fails_when_registered_model_missing_required_fields(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0].pop("local_path")
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "missing_model_field" in _issue_codes(report)
+
+
+def test_fails_when_stage_declares_external_api_or_network(tmp_path):
+    config = _base_config(tmp_path)
+    config["pipeline_stages"][0]["external_api"] = True
+    config["pipeline_stages"][0]["network_required"] = True
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert {"external_api_declared", "network_required"} <= _issue_codes(report)
+
+
+def test_fails_when_stage_compliance_fields_are_missing_or_untyped(tmp_path):
+    config = _base_config(tmp_path)
+    config["pipeline_stages"][0].pop("implementation")
+    config["pipeline_stages"][0]["external_api"] = "false"
+    config["pipeline_stages"][0]["normal_inference_credentials"] = "OPENAI_API_KEY"
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert {"missing_stage_field", "invalid_stage_field"} <= _issue_codes(report)
+
+
+def test_fails_when_inference_requires_external_api_credentials(tmp_path):
+    config = _base_config(tmp_path)
+    config["pipeline_stages"][0]["normal_inference_credentials"] = ["OPENAI_API_KEY"]
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "credential_required" in _issue_codes(report)
+
+
+def test_environment_api_key_presence_is_reported_without_failing(tmp_path):
+    config = _base_config(tmp_path)
+
+    report = _evaluate(
+        tmp_path,
+        config,
+        env={"OPENAI_API_KEY": "present", "HF_TOKEN": "present"},
+    )
+
+    assert report.passed is True
+    assert report.environment_credentials_present == ("OPENAI_API_KEY",)
+    assert report.hf_token_present is True
+    assert {warning.code for warning in report.warnings} == {
+        "credential_env_present",
+        "hf_token_env_present",
+    }
+
+
+def test_fails_when_source_reads_external_api_credential(tmp_path):
+    config = _base_config(tmp_path)
+    source_path = tmp_path / "src" / "pipeline.py"
+    source_path.write_text(
+        "import os\nSECRET = os.environ.get('GROQ_API_KEY')\n",
+        encoding="utf-8",
+    )
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "credential_reference" in _issue_codes(report)
+
+
+def test_hf_token_is_allowed_for_download_but_not_normal_inference(tmp_path):
+    config = _base_config(tmp_path)
+    config["weight_download_credentials"] = ["HF_TOKEN"]
+
+    download_report = _evaluate(tmp_path, config)
+
+    assert download_report.passed is True
+
+    config["pipeline_stages"][0]["normal_inference_credentials"] = ["HF_TOKEN"]
+    normal_report = _evaluate(tmp_path, config)
+
+    assert normal_report.passed is False
+    assert "credential_required" in _issue_codes(normal_report)
+
+
+def test_fails_when_source_uses_network_library(tmp_path):
+    config = _base_config(tmp_path)
+    source_path = tmp_path / "src" / "pipeline.py"
+    source_path.write_text("import requests\nrequests.get('https://example.com')\n", encoding="utf-8")
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "network_reference" in _issue_codes(report)
+
+
+def _issue_codes(report):
+    return {issue.code for issue in report.issues}

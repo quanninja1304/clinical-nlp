@@ -1,0 +1,50 @@
+{
+  "models": [
+    {
+      "name": "rule-based-clinical-nlp-baseline",
+      "source": "project-local deterministic rules",
+      "local_path": "clinical_nlp",
+      "parameter_count": 0
+    }
+  ],
+  "pipeline_stages": [
+    {
+      "name": "entity_extraction",
+      "implementation": "clinical_nlp.extraction.rule_based",
+      "external_api": false,
+      "network_required": false,
+      "normal_inference_credentials": []
+    },
+    {
+      "name": "assertion_prediction",
+      "implementation": "clinical_nlp.assertions.rule_based",
+      "external_api": false,
+      "network_required": false,
+      "normal_inference_credentials": []
+    },
+    {
+      "name": "candidate_linking",
+      "implementation": "clinical_nlp.linking.candidate_set",
+      "external_api": false,
+      "network_required": false,
+      "normal_inference_credentials": []
+    },
+    {
+      "name": "batch_packaging",
+      "implementation": "clinical_nlp.batch.inference",
+      "external_api": false,
+      "network_required": false,
+      "normal_inference_credentials": []
+    }
+  ],
+  "scan_paths": [
+    "clinical_nlp/assertions",
+    "clinical_nlp/batch",
+    "clinical_nlp/extraction",
+    "clinical_nlp/linking",
+    "clinical_nlp/terminology",
+    "clinical_nlp/validation",
+    "scripts/run_batch_inference.py"
+  ],
+  "weight_download_credentials": []
+}

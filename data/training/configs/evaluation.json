@@ -1,0 +1,9 @@
+{
+  "name": "minimal_labeled_evaluation_config",
+  "purpose": "labeled_evaluation",
+  "uses_labels": true,
+  "input_paths": [
+    "data/training/splits/dev.jsonl"
+  ],
+  "official_test_usage": "forbidden"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "minimal_local_training_config",
+  "purpose": "training",
+  "uses_labels": true,
+  "input_paths": [
+    "data/training/splits/seed.jsonl",
+    "data/training/splits/silver.jsonl"
+  ],
+  "official_test_usage": "forbidden"
+}

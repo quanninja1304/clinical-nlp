@@ -1,0 +1,9 @@
+{
+  "name": "minimal_unlabeled_audit_config",
+  "purpose": "audit",
+  "uses_labels": false,
+  "input_paths": [
+    "data/training/splits/audit.jsonl"
+  ],
+  "official_test_usage": "unlabeled audit only with explicit allowlist"
+}

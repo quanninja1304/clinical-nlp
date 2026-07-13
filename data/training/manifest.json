@@ -1,0 +1,99 @@
+{
+  "schema_version": "clinical-nlp-data-v1",
+  "created_at": "2026-07-13",
+  "description": "Minimal synthetic Vietnamese Clinical NLP seed/dev/silver/audit data for US-003.",
+  "terminology_root": "data/terminology/minimal",
+  "official_test_path_patterns": [
+    "input/*.txt",
+    "*/input/*.txt",
+    "input.zip::input/*.txt",
+    "*input.zip::input/*.txt",
+    "test/input/*.txt",
+    "*/test/input/*.txt",
+    "official_test/input/*.txt",
+    "*/official_test/input/*.txt",
+    "data/official/test/input/*.txt",
+    "*/data/official/test/input/*.txt"
+  ],
+  "official_test_allowlist": [
+    {
+      "path_pattern": "*input.zip::input/*.txt",
+      "scope": "audit",
+      "split": "audit",
+      "reason": "Public input.zip is used only for unlabeled structural audit; no labels or tuning decisions are derived from it."
+    }
+  ],
+  "public_test_audit": {
+    "source_zip": "D:/REsearch/vtar/input.zip",
+    "zip_layout": "input/1.txt..input/100.txt",
+    "file_count": 100,
+    "length_chars": {
+      "min": 136,
+      "max": 4428,
+      "mean": 1323.4,
+      "median": 1222.5
+    },
+    "numbered_header_files": 98,
+    "files_with_3plus_headers": 74,
+    "dosage_pattern_files": 15,
+    "lab_pattern_files": 1,
+    "vital_shorthand_files": 1,
+    "allowed_usage": "unlabeled audit for structure, length, style, and crash-risk inspection only",
+    "forbidden_usage": "manual annotation, dev labels, training labels, threshold tuning, or per-file output tuning"
+  },
+  "manual_annotation_inputs": [
+    "data/training/splits/seed.jsonl",
+    "data/training/splits/dev.jsonl"
+  ],
+  "splits": {
+    "seed": {
+      "path": "splits/seed.jsonl",
+      "purpose": "manual_annotation",
+      "label_status": "gold"
+    },
+    "dev": {
+      "path": "splits/dev.jsonl",
+      "purpose": "threshold_tuning",
+      "label_status": "gold"
+    },
+    "silver": {
+      "path": "splits/silver.jsonl",
+      "purpose": "training",
+      "label_status": "silver"
+    },
+    "audit": {
+      "path": "splits/audit.jsonl",
+      "purpose": "audit",
+      "label_status": "exploratory"
+    }
+  },
+  "configs": [
+    {
+      "path": "configs/training.json",
+      "purpose": "training"
+    },
+    {
+      "path": "configs/tuning.json",
+      "purpose": "threshold_tuning"
+    },
+    {
+      "path": "configs/evaluation.json",
+      "purpose": "labeled_evaluation"
+    },
+    {
+      "path": "configs/audit.json",
+      "purpose": "audit"
+    }
+  ],
+  "generation_commands": [
+    "manual synthetic examples committed in data/training/splits/*.jsonl",
+    "python -c \"audit D:/REsearch/vtar/input.zip as unlabeled structure-only public test data\"",
+    "python scripts/verify/check_training_data.py",
+    "python scripts/verify/check_test_set_leakage.py"
+  ],
+  "known_silver_label_failure_modes": [
+    "Template labels may miss assertion scope beyond the generated phrase.",
+    "Dictionary-style medication matches may over-label brand/generic ambiguity.",
+    "Silver data must not be mixed silently with seed/dev gold records."
+  ]
+}

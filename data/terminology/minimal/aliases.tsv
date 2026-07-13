@@ -1,0 +1,11 @@
+terminology	code	alias	provenance
+icd10	E11	đái tháo đường type 2	manual_vi_bridge_us004_fixture
+icd10	J18	viêm phổi	manual_vi_bridge_us004_fixture
+icd10	K21.0	bệnh trào ngược dạ dày - thực quản	official_task_example_vi_bridge
+icd10	K21.0	trào ngược dạ dày thực quản	official_task_example_vi_bridge
+icd10	K21.9	bệnh trào ngược dạ dày - thực quản	official_task_example_vi_bridge
+icd10	K21.9	trào ngược dạ dày thực quản	official_task_example_vi_bridge
+icd10	R51	đau đầu	manual_vi_bridge_us004_fixture
+rxnorm	1191	aspirin	manual_vi_bridge_us004_fixture
+rxnorm	161	paracetamol	manual_vi_bridge_us004_fixture
+rxnorm	7052	morphin	manual_vi_bridge_us004_fixture

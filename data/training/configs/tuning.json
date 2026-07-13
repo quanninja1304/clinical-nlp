@@ -1,0 +1,11 @@
+{
+  "name": "minimal_dev_threshold_tuning_config",
+  "purpose": "threshold_tuning",
+  "uses_labels": true,
+  "input_paths": [
+    "data/training/splits/dev.jsonl"
+  ],
+  "official_test_usage": "forbidden",
+  "selected_threshold_config": "configs/tuning/selected_thresholds.json",
+  "threshold_selection_policy": "prefer current default when tied for final_score on internal dev"
+}

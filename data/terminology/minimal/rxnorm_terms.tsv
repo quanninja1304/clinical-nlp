@@ -1,0 +1,6 @@
+code	preferred_name	synonyms	source	version
+1191	Aspirin	Acetylsalicylic acid	RxNorm local minimal fixture	2026-07-13
+161	Acetaminophen	Paracetamol	RxNorm local minimal fixture	2026-07-13
+1660761	Capsaicin	8-Methyl-N-vanillyl-6-nonenamide	RxNorm official task example fixture	2026-07-13
+360047	Chlorpheniramine	Chlorphenamine	RxNorm official task example fixture	2026-07-13
+7052	Morphine	Morphia	RxNorm local minimal fixture	2026-07-13

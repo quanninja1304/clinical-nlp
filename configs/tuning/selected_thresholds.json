@@ -1,0 +1,27 @@
+{
+  "schema_version": "clinical-nlp-thresholds-v1",
+  "tuned_on": "data/training/splits/dev.jsonl",
+  "official_test_usage": "forbidden",
+  "selection_policy": "prefer current default when tied for final_score on internal dev",
+  "candidate_linking": {
+    "diagnosis": {
+      "entity_type": "CH\u1ea8N_\u0110O\u00c1N",
+      "terminology": "icd10",
+      "threshold": 0.5,
+      "max_candidates": 5,
+      "retrieval_threshold": 0.25
+    },
+    "medication": {
+      "entity_type": "THU\u1ed0C",
+      "terminology": "rxnorm",
+      "threshold": 0.8,
+      "max_candidates": 3,
+      "retrieval_threshold": 0.25
+    }
+  },
+  "type_thresholds": {
+    "strategy": "deterministic_rule_based",
+    "learned_thresholds": "not_applicable",
+    "macro_f1_safety_floor": 0.4
+  }
+}

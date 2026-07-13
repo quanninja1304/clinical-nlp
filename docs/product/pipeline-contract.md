@@ -3,75 +3,123 @@
 ## Canonical Flow
 
 ```text
-raw clinical text
-  -> preprocessing with offset preservation
-  -> NER and concept typing
-  -> context reasoning
-  -> entity linking
-  -> relation extraction
-  -> canonical tables
-  -> optional KG materialized view
-  -> optional cohort and causal analytics demo
+raw .txt clinical note
+  -> schema/input validation
+  -> offset-preserving internal normalization
+  -> entity extraction and type classification
+  -> assertion prediction
+  -> candidate-set linking for diagnosis/medication entities
+  -> per-file JSON validation
+  -> output/1.json ... output/100.json
+  -> output.zip validation
 ```
 
-## Entity Types
+Relation extraction, knowledge graph loading, and analytics are not part of the
+core flow for Round 1.
 
-The first version should support at least:
+## Entity Object Schema
 
-- `disease`
-- `medication`
-- `symptom`
-- `lab_result`
-- `patient_info`
+Each predicted entity is represented as one object:
 
-## Context Attributes
+```json
+{
+  "text": "cụm từ trong input",
+  "position": [0, 0],
+  "type": "TRIỆU_CHỨNG",
+  "assertions": [],
+  "candidates": []
+}
+```
 
-Each entity can carry:
+All five fields must be present for every entity. Use `[]` instead of omitting a
+field when assertions or candidates do not apply.
 
-- `negation`: `affirmed`, `negated`, `uncertain`, or `unknown`
-- `experiencer`: `patient`, `family`, `other`, or `unknown`
-- `temporality`: `current`, `history`, `future_or_planned`, or `unknown`
+The schema is inferred from the official task statement and examples. If the
+organizer later publishes a stricter validator or sample JSON, that source
+supersedes this inferred contract.
 
-## Linking Rules
+## Official Entity Types
 
-- Disease mentions link to ICD-10 when a valid code is available.
-- Medication mentions link to RxNorm when a valid code is available.
-- Candidate generation must return top-k candidates before reranking.
-- Reranking must choose from candidates; it must not create free-form codes.
-- Every linked code must preserve provenance back to the original span and note.
+The `type` field must be exactly one of:
 
-## Relation Scope
+- `TRIỆU_CHỨNG`
+- `TÊN_XÉT_NGHIỆM`
+- `KẾT_QUẢ_XÉT_NGHIỆM`
+- `CHẨN_ĐOÁN`
+- `THUỐC`
 
-The MVP relation scope is:
+Wrong type assignment is treated as a severe error: even if the text span is
+right, the prediction behaves like both a false positive and a missed gold
+entity for scoring purposes.
 
-- `drug-treats-disease`
-- `drug-treats-symptom`
-- `test-supports-disease`
-- `symptom-suggests-disease`
-- `no_relation`
+## Offset Rules
 
-Additional relation types are bonus work and should not weaken MVP proof.
+- `position` is `[start, end]` in character offsets of the original `.txt`
+  file.
+- `end` is exclusive, matching Python slicing.
+- `text == raw_text[start:end]` must hold for the original unmodified file
+  content.
+- Any normalization, abbreviation expansion, whitespace cleanup, or tokenization
+  is internal only and must preserve a mapping back to original raw-text
+  offsets.
+- Output spans must never be reported against normalized text if normalization
+  changes string length or character positions.
 
-## Storage Contract
+## Assertions
 
-Canonical tables are the product source of truth:
+`assertions` is a multi-label set chosen from:
 
-- `documents`
-- `entities`
-- `linked_concepts`
-- `contexts`
-- `relations`
-- `patients`
-- `encounters`
+- `isNegated`
+- `isFamily`
+- `isHistorical`
 
-The graph database is a materialized view used for traversal, visualization, and cohort query ergonomics.
+The field should be non-empty only for:
 
-## Provenance Contract
+- `TRIỆU_CHỨNG`
+- `CHẨN_ĐOÁN`
+- `THUỐC`
 
-Every entity, linked concept, context label, and relation must include enough provenance to trace back to:
+For `TÊN_XÉT_NGHIỆM` and `KẾT_QUẢ_XÉT_NGHIỆM`, return `[]`. When multiple
+assertions apply, use deterministic order: `isNegated`, `isFamily`,
+`isHistorical`.
 
-- document id
-- original text span
-- character start and end offsets when available
-- model or rule source
-- confidence or score when available
+## Candidate Mapping
+
+`candidates` is a list of codes:
+
+- `CHẨN_ĐOÁN` -> ICD-10
+- `THUỐC` -> RxNorm
+- all other types -> `[]`
+
+The score uses Jaccard similarity over the candidate set, so the linker should
+optimize a calibrated candidate set rather than only top-1 accuracy or an
+unbounded high-recall list.
+
+Candidate order does not change set-based scoring, but outputs must remain
+deterministic. Sort by descending score and break ties by code.
+
+## Batch Submission Contract
+
+Official test input shape:
+
+```text
+test/
+`-- input/
+    |-- 1.txt
+    |-- 2.txt
+    `-- ...
+```
+
+Submission archive shape:
+
+```text
+output.zip
+`-- output/
+    |-- 1.json
+    |-- 2.json
+    `-- ...
+```
+
+The batch runner must create exactly one JSON file for each input file and must
+not crash the full batch because of an empty, unusually long, or entity-free
+note.
