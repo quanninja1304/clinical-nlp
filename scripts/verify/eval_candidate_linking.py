@@ -25,11 +25,24 @@ from clinical_nlp.extraction import build_default_extractor  # noqa: E402
 from clinical_nlp.extraction.metrics import load_gold_records  # noqa: E402
 from clinical_nlp.linking import CandidateSetLinker, evaluate_candidate_linking  # noqa: E402
 from clinical_nlp.linking.candidate_set import DEFAULT_TYPE_CONFIGS, DIAGNOSIS, MEDICATION  # noqa: E402
+from clinical_nlp.linking.cross_encoder import (  # noqa: E402
+    DEFAULT_CROSS_ENCODER_MODEL_PATH,
+    CrossEncoderReranker,
+    LocalCrossEncoderScorer,
+)
+from clinical_nlp.linking.metrics import evaluate_ranking_metrics  # noqa: E402
 from clinical_nlp.terminology import build_default_terminology_indexes  # noqa: E402
+from clinical_nlp.validation.official_schema import validate_file_payload  # noqa: E402
 
 
 EntityKey = tuple[int, int, str]
-METHODS = ("alias", "embedding", "combined")
+METHODS = (
+    "alias",
+    "embedding",
+    "combined",
+    "cross_encoder",
+    "llm_vs_cross_encoder",
+)
 DEFAULT_EMBEDDING_ROOT = Path("models/us015-multilingual-embedding")
 DEFAULT_EMBEDDING_MODEL_PATH = DEFAULT_EMBEDDING_ROOT / "model"
 DEFAULT_EMBEDDING_INDEX_ROOT = DEFAULT_EMBEDDING_ROOT / "indexes"
@@ -69,6 +82,36 @@ def main(argv: list[str] | None = None) -> int:
         choices=("cpu", "cuda"),
         default="cpu",
         help="Device for embedding query encoding.",
+    )
+    parser.add_argument(
+        "--cross-encoder-model-path",
+        default=str(DEFAULT_CROSS_ENCODER_MODEL_PATH),
+        help="Local self-hosted US-017 sequence-pair checkpoint directory.",
+    )
+    parser.add_argument(
+        "--cross-encoder-device",
+        choices=("cpu", "cuda"),
+        default="cpu",
+        help="Device for cross-encoder pair scoring.",
+    )
+    parser.add_argument(
+        "--cross-encoder-batch-size",
+        type=int,
+        default=32,
+        help="Cross-encoder pair-scoring batch size.",
+    )
+    parser.add_argument(
+        "--cross-encoder-max-length",
+        type=int,
+        default=256,
+        help="Maximum sequence-pair token length.",
+    )
+    parser.add_argument(
+        "--splits",
+        help=(
+            "Comma-separated labeled splits. Defaults to seed,dev for legacy "
+            "US-015 arms and dev for the US-017 cross-encoder arm."
+        ),
     )
     parser.add_argument(
         "--embedding-batch-size",
@@ -111,8 +154,35 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--embedding-batch-size must be at least 1")
     if args.embedding_max_length < 1:
         parser.error("--embedding-max-length must be at least 1")
+    if args.cross_encoder_batch_size < 1:
+        parser.error("--cross-encoder-batch-size must be at least 1")
+    if args.cross_encoder_max_length < 1:
+        parser.error("--cross-encoder-max-length must be at least 1")
 
-    records = load_gold_records(args.root, splits=("seed", "dev"))
+    if args.method == "cross_encoder" and args.allow_alias_fallback:
+        _print_setup_error(
+            args.method,
+            EvaluationSetupError(
+                "--allow-alias-fallback is forbidden for strict cross-encoder evaluation"
+            ),
+            code="cross_encoder_alias_fallback_forbidden",
+        )
+        return 2
+
+    if args.method == "llm_vs_cross_encoder":
+        return _report_llm_comparison_blocker(Path(args.cross_encoder_model_path))
+
+    try:
+        splits = _evaluation_splits(args.splits, method=args.method)
+    except EvaluationSetupError as exc:
+        _print_setup_error(
+            args.method,
+            exc,
+            code="invalid_evaluation_splits",
+        )
+        return 2
+
+    records = load_gold_records(args.root, splits=splits)
     extractor = build_default_extractor(
         training_root=args.root,
         terminology_root=args.terminology_root,
@@ -121,9 +191,10 @@ def main(argv: list[str] | None = None) -> int:
     base_entities_by_id = _base_entities_by_id(records, extractor, assertion_predictor)
 
     terminology_indexes = build_default_terminology_indexes(args.terminology_root)
+    retrieval_method = "combined" if args.method == "cross_encoder" else args.method
     try:
         linker, effective_method, fallback = _build_linker(
-            requested_method=args.method,
+            requested_method=retrieval_method,
             terminology_indexes=terminology_indexes,
             embedding_model_path=Path(args.embedding_model_path),
             embedding_index_root=Path(args.embedding_index_root),
@@ -136,14 +207,59 @@ def main(argv: list[str] | None = None) -> int:
         _print_setup_error(args.method, exc)
         return 2
 
-    try:
-        predictions, retrieval_pools = _link_records(
-            records,
-            base_entities_by_id,
-            linker,
+    if args.method == "cross_encoder" and (
+        effective_method != "combined" or fallback["used"]
+    ):
+        _print_setup_error(
+            args.method,
+            EvaluationSetupError(
+                "cross-encoder evaluation requires a strict combined retrieval pool"
+            ),
+            code="cross_encoder_pool_fallback_forbidden",
         )
+        return 2
+
+    cross_encoder_runtime: dict[str, Any] | None = None
+    underlying_retrieval_pools: dict[str, dict[EntityKey, list[str]]] | None = None
+    try:
+        if args.method == "cross_encoder":
+            scorer = LocalCrossEncoderScorer(
+                args.cross_encoder_model_path,
+                device=args.cross_encoder_device,
+                batch_size=args.cross_encoder_batch_size,
+                max_length=args.cross_encoder_max_length,
+            )
+            reranker = CrossEncoderReranker(terminology_indexes, scorer)
+            (
+                predictions,
+                underlying_retrieval_pools,
+                retrieval_pools,
+            ) = _link_cross_encoder_records(
+                records,
+                base_entities_by_id,
+                pool_linker=linker,
+                reranker=reranker,
+            )
+            cross_encoder_runtime = {
+                **scorer.runtime_metadata(),
+                "selection": {
+                    terminology: {
+                        "score_threshold": config.score_threshold,
+                        "max_candidates": config.max_candidates,
+                    }
+                    for terminology, config in sorted(reranker.configs.items())
+                },
+                "pool_method": "combined",
+            }
+            effective_method = "cross_encoder"
+        else:
+            predictions, retrieval_pools = _link_records(
+                records,
+                base_entities_by_id,
+                linker,
+            )
     except Exception as exc:  # keep verification failures concise and parseable
-        if args.method != "alias" and args.allow_alias_fallback:
+        if args.method in {"embedding", "combined"} and args.allow_alias_fallback:
             reason = f"embedding query failed: {type(exc).__name__}: {exc}"
             linker = CandidateSetLinker(indexes=terminology_indexes)
             predictions, retrieval_pools = _link_records(
@@ -163,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{key}: {runtime_fallback_reasons[key]}"
             for key in sorted(runtime_fallback_reasons)
         )
-        if not args.allow_alias_fallback:
+        if not args.allow_alias_fallback or args.method == "cross_encoder":
             _print_setup_error(
                 args.method,
                 EvaluationSetupError(
@@ -190,6 +306,15 @@ def main(argv: list[str] | None = None) -> int:
     status_reporter = getattr(linker, "status_report", None)
     linker_status = status_reporter() if callable(status_reporter) else None
     report = evaluate_candidate_linking(records, predictions, retrieval_pools)
+    report["ranking_metrics"] = evaluate_ranking_metrics(
+        records,
+        retrieval_pools,
+    )
+    if underlying_retrieval_pools is not None:
+        report["underlying_retrieval_ranking_metrics"] = evaluate_ranking_metrics(
+            records,
+            underlying_retrieval_pools,
+        )
     official_candidates = _official_candidates_report(records, predictions)
     report.update(
         {
@@ -201,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
             "linker_status": linker_status,
             "dataset": {
                 "root": args.root,
-                "splits": ["seed", "dev"],
+                "splits": list(splits),
                 "documents": len(records),
                 "linkable_gold_entities": linkable_gold_entities,
             },
@@ -209,9 +334,15 @@ def main(argv: list[str] | None = None) -> int:
             "artifacts": {
                 "embedding_model_path": str(args.embedding_model_path),
                 "embedding_index_root": str(args.embedding_index_root),
+                "cross_encoder_model_path": str(args.cross_encoder_model_path),
                 "required_for_requested_method": args.method != "alias",
             },
-            "selection_config": _selection_config(linker),
+            "selection_config": (
+                cross_encoder_runtime["selection"]
+                if cross_encoder_runtime is not None
+                else _selection_config(linker)
+            ),
+            "cross_encoder_runtime": cross_encoder_runtime,
             "threshold_sweep": (
                 _threshold_sweep(
                     records,
@@ -239,6 +370,7 @@ def main(argv: list[str] | None = None) -> int:
         and (
             linker_status is None
             or linker_status.get("effective_method") == args.method
+            or args.method == "cross_encoder"
         )
     )
     explicit_fallback_smoke = bool(
@@ -357,6 +489,110 @@ def _print_setup_error(
         "status": "error",
     }
     print(json.dumps(payload, ensure_ascii=True, sort_keys=True), file=sys.stderr)
+
+
+def _evaluation_splits(raw: str | None, *, method: str) -> tuple[str, ...]:
+    if raw is None:
+        return ("dev",) if method == "cross_encoder" else ("seed", "dev")
+    splits = tuple(part.strip() for part in raw.split(",") if part.strip())
+    if not splits:
+        raise EvaluationSetupError("--splits must contain at least one split")
+    if len(set(splits)) != len(splits):
+        raise EvaluationSetupError("--splits must not contain duplicates")
+    unsupported = sorted(set(splits) - {"seed", "dev", "silver"})
+    if unsupported:
+        raise EvaluationSetupError(
+            "candidate-linking evaluation permits labeled seed/dev/silver only; "
+            f"received {unsupported}"
+        )
+    return splits
+
+
+def _report_llm_comparison_blocker(cross_encoder_model_path: Path) -> int:
+    payload = {
+        "schema_version": "clinical-nlp-us017-comparison-v1",
+        "status": "blocked",
+        "requested_method": "llm_vs_cross_encoder",
+        "comparison_completed": False,
+        "blocker": {
+            "code": "us014_llm_rerank_unavailable",
+            "message": "LLM rerank unavailable until US-014",
+            "dependency_story": "US-014",
+            "dependency_status": "planned",
+        },
+        "cross_encoder": {
+            "checkpoint_available": cross_encoder_model_path.is_dir(),
+            "metrics": None,
+            "metrics_command": (
+                "python scripts/verify/eval_candidate_linking.py "
+                "--method cross_encoder"
+            ),
+        },
+        "llm": {
+            "available": False,
+            "metrics": None,
+            "substitute_model_used": False,
+        },
+        "ensemble": {
+            "evaluated": False,
+            "metrics": None,
+            "reason": "No real US-014 LLM reranker is available to ensemble.",
+        },
+    }
+    print(json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True))
+    return 2
+
+
+def _link_cross_encoder_records(
+    records: Sequence[Mapping[str, Any]],
+    entities_by_id: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    pool_linker: CandidateSetLinker,
+    reranker: CrossEncoderReranker,
+) -> tuple[
+    dict[str, list[dict[str, Any]]],
+    dict[str, dict[EntityKey, list[str]]],
+    dict[str, dict[EntityKey, list[str]]],
+]:
+    predictions: dict[str, list[dict[str, Any]]] = {}
+    underlying_pools: dict[str, dict[EntityKey, list[str]]] = {}
+    reranked_pools: dict[str, dict[EntityKey, list[str]]] = {}
+    for record in records:
+        record_id = str(record["id"])
+        text = str(record["text"])
+        linked_entities: list[dict[str, Any]] = []
+        underlying_pools[record_id] = {}
+        reranked_pools[record_id] = {}
+        for entity in entities_by_id[record_id]:
+            if entity.get("type") not in {DIAGNOSIS, MEDICATION}:
+                linked_entities.append(dict(entity))
+                continue
+
+            key = _entity_key(entity)
+            pool = pool_linker.retrieval_pool(entity)
+            ranked = reranker.rank(text, entity, pool)
+            terminology = pool_linker.configs[str(entity["type"])].terminology
+            selection = reranker.configs[terminology]
+            selected_codes = [
+                item.code
+                for item in ranked
+                if item.relevance_score >= selection.score_threshold
+            ][: selection.max_candidates]
+            input_codes = {candidate.code for candidate in pool}
+            if not set(selected_codes) <= input_codes:
+                raise AssertionError(
+                    "cross-encoder selected a code outside the retrieved pool"
+                )
+
+            updated = dict(entity)
+            updated["candidates"] = selected_codes
+            linked_entities.append(updated)
+            underlying_pools[record_id][key] = [candidate.code for candidate in pool]
+            reranked_pools[record_id][key] = [item.code for item in ranked]
+
+        validate_file_payload(linked_entities, raw_text=text)
+        predictions[record_id] = linked_entities
+    return predictions, underlying_pools, reranked_pools
 
 
 def _official_candidates_report(

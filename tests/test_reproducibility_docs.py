@@ -68,6 +68,7 @@ def test_manifest_records_required_data_model_and_commands():
         "fallback_ablation_baseline",
         "neural_ner",
         "embedding_retrieval",
+        "candidate_pool_cross_encoder_reranker",
     }
     assert entries["fallback_ablation_baseline"]["parameter_count"] == 0
     assert entries["fallback_ablation_baseline"]["weights_required"] is False
@@ -79,6 +80,9 @@ def test_manifest_records_required_data_model_and_commands():
     assert entries["embedding_retrieval"]["uses_external_api"] is False
     assert entries["embedding_retrieval"]["weights_committed"] is False
     assert entries["embedding_retrieval"]["indexes_committed"] is False
+    assert entries["candidate_pool_cross_encoder_reranker"]["parameter_count"] == 117_654_145
+    assert entries["candidate_pool_cross_encoder_reranker"]["uses_external_api"] is False
+    assert entries["candidate_pool_cross_encoder_reranker"]["weights_committed"] is False
     assert manifest["model"]["active_extraction_mode"] == "rule"
     assert manifest["model"]["active_extraction_implementation"] == (
         "clinical_nlp.extraction.rule_based"
@@ -103,8 +107,13 @@ def test_manifest_records_required_data_model_and_commands():
         "alias",
         "embedding",
         "combined",
+        "cross_encoder",
     }
     assert candidate_linking["benchmark_decision"]["selected_by_terminology"] == {
+        "icd10": "alias",
+        "rxnorm": "alias",
+    }
+    assert candidate_linking["us017_reranking_benchmark"]["selected_by_terminology"] == {
         "icd10": "alias",
         "rxnorm": "alias",
     }
@@ -123,6 +132,11 @@ def test_manifest_records_required_data_model_and_commands():
     assert "eval_candidate_alias" in manifest["commands"]
     assert "eval_candidate_embedding" in manifest["commands"]
     assert "eval_candidate_combined" in manifest["commands"]
+    assert "train_cross_encoder" in manifest["commands"]
+    assert "eval_candidate_cross_encoder" in manifest["commands"]
+    assert "eval_llm_vs_cross_encoder" in manifest["commands"]
+    assert "benchmark_cross_encoder" in manifest["commands"]
+    assert "check_us017" in manifest["commands"]
     assert "calibrate_embedding_thresholds" in manifest["commands"]
     assert "runtime_guard" in manifest["commands"]
     assert "batch_inference" in manifest["commands"]
@@ -159,6 +173,16 @@ def test_model_weights_caches_and_generated_outputs_are_ignored():
         PROJECT_ROOT / "models/us015-multilingual-embedding/.gitignore"
     ).read_text(encoding="utf-8")
     assert embedding_ignore.splitlines() == [
+        "*",
+        "!.gitignore",
+        "!README.md",
+        "!manifest.json",
+    ]
+
+    cross_encoder_ignore = (
+        PROJECT_ROOT / "models/us017-cross-encoder/.gitignore"
+    ).read_text(encoding="utf-8")
+    assert cross_encoder_ignore.splitlines() == [
         "*",
         "!.gitignore",
         "!README.md",

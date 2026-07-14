@@ -30,6 +30,18 @@
       "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
       "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
       "uses_external_api": false
+    },
+    {
+      "name": "us017-multilingual-minilm-cross-encoder",
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+      "source": "US-017 sequence-classification head fine-tuned locally from the pinned US-015 multilingual MiniLM base",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "local_path": "models/us017-cross-encoder",
+      "parameter_count": 117654145,
+      "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+      "license": "Apache-2.0",
+      "base_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "uses_external_api": false
     }
   ],
   "pipeline_stages": [
@@ -65,8 +77,13 @@
       "supported_modes": [
         "alias",
         "embedding",
-        "combined"
+        "combined",
+        "cross_encoder"
       ],
+      "active_reranker": "none",
+      "reranker_implementation": "clinical_nlp.linking.cross_encoder",
+      "cross_encoder_model": "us017-multilingual-minilm-cross-encoder",
+      "cross_encoder_pool_method": "combined",
       "embedding_model": "us015-paraphrase-multilingual-minilm-l12-v2",
       "index_algorithm": "exact_cosine_flat",
       "index_schema_version": "clinical-nlp-embedding-index-v2",
@@ -91,9 +108,15 @@
     "clinical_nlp/batch",
     "clinical_nlp/extraction",
     "clinical_nlp/linking",
+    "clinical_nlp/training/reranker.py",
     "clinical_nlp/terminology",
     "clinical_nlp/validation",
     "scripts/build_embedding_indexes.py",
+    "scripts/train_cross_encoder.py",
+    "scripts/verify/benchmark_cross_encoder.py",
+    "scripts/verify/calibrate_cross_encoder_thresholds.py",
+    "scripts/verify/check_us017.py",
+    "scripts/verify/eval_candidate_linking.py",
     "scripts/run_batch_inference.py"
   ],
   "weight_download_credentials": []

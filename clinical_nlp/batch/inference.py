@@ -17,9 +17,15 @@ from clinical_nlp.extraction import (
 )
 from clinical_nlp.linking import (
     ALIAS_METHOD,
+    COMBINED_METHOD,
+    CROSS_ENCODER_METHOD,
+    DEFAULT_CROSS_ENCODER_MODEL_PATH,
     DEFAULT_EMBEDDING_INDEX_DIR,
     DEFAULT_EMBEDDING_MODEL_PATH,
     CandidateSetLinker,
+    CrossEncoderCandidateLinker,
+    CrossEncoderReranker,
+    LocalCrossEncoderScorer,
     TransformerTextEncoder,
 )
 from clinical_nlp.terminology import build_default_terminology_indexes
@@ -38,6 +44,18 @@ class EntityPipeline(Protocol):
 class EntityExtractor(Protocol):
     def extract(self, text: str) -> list[dict[str, Any]]:
         """Return validated raw-offset entities for one note."""
+
+
+class CandidateLinker(Protocol):
+    def link(
+        self,
+        text: str,
+        entities: Sequence[Mapping[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Return candidate-linked copies of the input entities."""
+
+    def status_report(self) -> dict[str, Any]:
+        """Describe the requested/effective candidate-linking arm."""
 
 
 @dataclass(frozen=True)
@@ -88,7 +106,7 @@ class BatchInferencePipeline:
         self,
         extractor: EntityExtractor,
         assertion_predictor: RuleBasedAssertionPredictor,
-        linker: CandidateSetLinker,
+        linker: CandidateLinker,
     ):
         self.extractor = extractor
         self.assertion_predictor = assertion_predictor
@@ -119,12 +137,17 @@ def build_default_pipeline(
     embedding_model_path: str | Path = DEFAULT_EMBEDDING_MODEL_PATH,
     embedding_index_dir: str | Path = DEFAULT_EMBEDDING_INDEX_DIR,
     embedding_device: str = "cpu",
+    cross_encoder_model_path: str | Path = DEFAULT_CROSS_ENCODER_MODEL_PATH,
+    cross_encoder_device: str = "cpu",
+    cross_encoder_batch_size: int = 32,
+    cross_encoder_max_length: int = 256,
 ) -> BatchInferencePipeline:
     """Build a local pipeline with explicit extraction and candidate-linking arms.
 
-    Alias retrieval remains the production default. Embedding and combined
-    modes load local artifacts lazily and let :class:`CandidateSetLinker`
-    fall back to the alias matcher when an index, model, or device is missing.
+    Alias retrieval remains the production default. Embedding, combined, and
+    cross-encoder modes load local artifacts lazily. Optional candidate neural
+    paths fall back to the unchanged alias matcher when an index, checkpoint,
+    model dependency, or device is unavailable during ordinary batch use.
     """
 
     if extraction_model == "rule":
@@ -152,6 +175,7 @@ def build_default_pipeline(
             "extraction_model must be rule, neural, or rule_neural_hybrid"
         )
 
+    terminology_indexes = build_default_terminology_indexes(terminology_root)
     embedding_encoder = None
     if candidate_method != ALIAS_METHOD:
         embedding_encoder = TransformerTextEncoder(
@@ -159,15 +183,40 @@ def build_default_pipeline(
             device=embedding_device,
         )
 
-    return BatchInferencePipeline(
-        extractor=extractor,
-        assertion_predictor=RuleBasedAssertionPredictor(),
-        linker=CandidateSetLinker(
-            indexes=build_default_terminology_indexes(terminology_root),
+    if candidate_method == CROSS_ENCODER_METHOD:
+        pool_linker = CandidateSetLinker(
+            indexes=terminology_indexes,
+            method=COMBINED_METHOD,
+            embedding_index_dir=embedding_index_dir,
+            embedding_encoder=embedding_encoder,
+        )
+        alias_linker = CandidateSetLinker(
+            indexes=terminology_indexes,
+            method=ALIAS_METHOD,
+        )
+        scorer = LocalCrossEncoderScorer(
+            cross_encoder_model_path,
+            device=cross_encoder_device,
+            batch_size=cross_encoder_batch_size,
+            max_length=cross_encoder_max_length,
+        )
+        linker: CandidateLinker = CrossEncoderCandidateLinker(
+            pool_linker,
+            CrossEncoderReranker(terminology_indexes, scorer),
+            alias_linker,
+        )
+    else:
+        linker = CandidateSetLinker(
+            indexes=terminology_indexes,
             method=candidate_method,
             embedding_index_dir=embedding_index_dir,
             embedding_encoder=embedding_encoder,
-        ),
+        )
+
+    return BatchInferencePipeline(
+        extractor=extractor,
+        assertion_predictor=RuleBasedAssertionPredictor(),
+        linker=linker,
     )
 
 

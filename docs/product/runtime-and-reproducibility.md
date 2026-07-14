@@ -62,6 +62,23 @@ GeForce RTX 3090 Ti (about 76.92 ms/row including model load), with
 VRAM. Both generated archive SHA-256 values were identical across consecutive
 builds.
 
+US-017 fine-tunes a one-logit sequence-classification head over the same pinned
+Apache-2.0 multilingual MiniLM base. The executable checkpoint has 117,654,145
+measured parameters and loads only from
+`models/us017-cross-encoder/checkpoint-final`. The optimizer uses 33
+seed+silver pairs; dev, audit, and `input.zip` are excluded from gradient
+updates. Generated weights/tokenizer/training reports are denied by the model
+directory `.gitignore` and are not committed.
+
+The verified RTX 3090 Ti run completed 60 steps in 2.13 seconds with
+2,427,352,576 bytes peak allocated Torch VRAM. A co-resident benchmark loaded
+US-013 NER, US-015 embedding, and US-017 reranker together. It measured
+1,541,491,712 bytes peak allocated, 8.78/9.56 ms P50/P95 latency for an
+11-pair batch, deterministic repeated scores, and zero OOM occurrences. Normal
+inference requires no API credential or network connection. Alias remains the
+active candidate-linking mode because the neural reranker did not improve the
+internal dev score.
+
 ## Runtime Constraint Guard
 
 The project must include a guard that exits non-zero when a hard constraint is

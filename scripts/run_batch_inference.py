@@ -13,7 +13,10 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from clinical_nlp.batch import build_default_pipeline, run_batch_inference  # noqa: E402
-from clinical_nlp.linking import SUPPORTED_RETRIEVAL_METHODS  # noqa: E402
+from clinical_nlp.linking import (  # noqa: E402
+    DEFAULT_CROSS_ENCODER_MODEL_PATH,
+    SUPPORTED_CANDIDATE_METHODS,
+)
 from clinical_nlp.runtime import evaluate_runtime_constraints  # noqa: E402
 
 
@@ -67,9 +70,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--candidate-method",
-        choices=SUPPORTED_RETRIEVAL_METHODS,
+        choices=SUPPORTED_CANDIDATE_METHODS,
         default="alias",
-        help="US-015 candidate retrieval arm. Alias remains the production default.",
+        help=(
+            "Candidate linking/reranking arm. Alias remains the production "
+            "default; cross_encoder is an optional local US-017 mode."
+        ),
     )
     parser.add_argument(
         "--embedding-model-path",
@@ -88,11 +94,39 @@ def main(argv: list[str] | None = None) -> int:
         help="Device for candidate-query encoding; index lookup itself is CPU-local.",
     )
     parser.add_argument(
+        "--cross-encoder-model-path",
+        default=str(DEFAULT_CROSS_ENCODER_MODEL_PATH),
+        help="Local-only US-017 sequence-pair checkpoint directory.",
+    )
+    parser.add_argument(
+        "--cross-encoder-device",
+        choices=("cpu", "cuda"),
+        default="cpu",
+        help="Device for optional US-017 cross-encoder scoring.",
+    )
+    parser.add_argument(
+        "--cross-encoder-batch-size",
+        type=int,
+        default=32,
+        help="Pair-scoring batch size for the optional cross-encoder.",
+    )
+    parser.add_argument(
+        "--cross-encoder-max-length",
+        type=int,
+        default=256,
+        help="Maximum sequence-pair token length for the cross-encoder.",
+    )
+    parser.add_argument(
         "--skip-runtime-guard",
         action="store_true",
         help="Skip the runtime guard. Intended only for isolated debugging.",
     )
     args = parser.parse_args(argv)
+
+    if args.cross_encoder_batch_size < 1:
+        parser.error("--cross-encoder-batch-size must be at least 1")
+    if args.cross_encoder_max_length < 1:
+        parser.error("--cross-encoder-max-length must be at least 1")
 
     if not args.skip_runtime_guard:
         guard_report = evaluate_runtime_constraints(
@@ -120,6 +154,10 @@ def main(argv: list[str] | None = None) -> int:
         embedding_model_path=args.embedding_model_path,
         embedding_index_dir=args.embedding_index_root,
         embedding_device=args.embedding_device,
+        cross_encoder_model_path=args.cross_encoder_model_path,
+        cross_encoder_device=args.cross_encoder_device,
+        cross_encoder_batch_size=args.cross_encoder_batch_size,
+        cross_encoder_max_length=args.cross_encoder_max_length,
     )
     report = run_batch_inference(
         args.input_dir,

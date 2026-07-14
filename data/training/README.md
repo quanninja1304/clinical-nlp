@@ -59,3 +59,31 @@ The generated checkpoint and JSON training report are written under
 runtime evidence only and must not be committed. BIO labels are aligned from
 the raw, end-exclusive character spans stored in each JSONL record; training
 fails before model loading if any official entity type is absent.
+
+## US-017 Cross-Encoder Pair Slice
+
+The reranker reformats only linkable `CHẨN_ĐOÁN` and `THUỐC` entities from
+`seed` plus `silver` into sequence pairs over the strict US-015 combined
+retrieval pool. Each gold code becomes a positive; up to four non-gold codes
+from the same retrieved terminology pool become hard negatives. The current
+deterministic slice contains 33 training pairs (7 positive, 26 negative) and
+11 dev-only evaluation pairs (4 positive, 7 negative). ICD-10 and RxNorm are
+never mixed within an entity pool.
+
+The pair input retains the raw mention and bounded raw context. Candidate text
+comes only from the committed preferred names, synonyms, aliases, terminology,
+and code. The minimal tables have no clinical description field, so the
+required `short_description` is a deterministic identifier summary such as
+`Pneumonia (icd10 code J18)` rather than an invented medical definition.
+
+Validate and fine-tune locally with:
+
+```bash
+python scripts/train_cross_encoder.py --validate-only
+python scripts/train_cross_encoder.py --device cuda
+```
+
+`dev`, `audit`, and organizer-provided `input.zip` content are excluded from
+optimizer input. The generated checkpoint/report under
+`models/us017-cross-encoder/checkpoint-final/` are ignored runtime artifacts
+and must not be committed.

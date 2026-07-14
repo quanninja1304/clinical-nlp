@@ -18,6 +18,21 @@ from clinical_nlp.training.ner import (
     train_ner,
     validate_ner_training_readiness,
 )
+from clinical_nlp.training.reranker import (
+    DESCRIPTION_POLICY,
+    EVAL_SPLIT,
+    TRAIN_SPLITS,
+    PairwiseTrainingExample,
+    RerankerDependencyError,
+    RerankerTrainingConfig,
+    RerankerTrainingDataError,
+    build_pairwise_examples,
+    load_reranker_records,
+    load_reranker_training_config,
+    pairwise_data_summary,
+    train_cross_encoder,
+    validate_reranker_training_readiness,
+)
 
 __all__ = [
     "BIO_LABELS",
@@ -36,4 +51,17 @@ __all__ = [
     "tokenize_ner_records",
     "train_ner",
     "validate_ner_training_readiness",
+    "DESCRIPTION_POLICY",
+    "EVAL_SPLIT",
+    "TRAIN_SPLITS",
+    "PairwiseTrainingExample",
+    "RerankerDependencyError",
+    "RerankerTrainingConfig",
+    "RerankerTrainingDataError",
+    "build_pairwise_examples",
+    "load_reranker_records",
+    "load_reranker_training_config",
+    "pairwise_data_summary",
+    "train_cross_encoder",
+    "validate_reranker_training_readiness",
 ]

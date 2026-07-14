@@ -112,6 +112,37 @@ improves the official component. The fixture is intentionally small, so
 embedding/combined remain available as local ablation modes for future broader
 licensed terminology and dev data rather than being removed or force-adopted.
 
+## Recorded US-017 Cross-Encoder Reranking Baseline
+
+The US-017 model reranks only the fixed combined US-015 pool. It cannot create
+a code outside that pool. Training used 33 seed+silver pairs (7 positive, 26
+hard negative); the 11 dev pairs were excluded from optimizer input. The
+current terminology schema has no clinical-description field, so pair
+formatting uses preferred name, synonyms, aliases, and a truthful
+`short_description` identifier summary derived only from preferred name,
+terminology, and code. It does not invent a medical definition.
+
+On dev, the official candidate component and secondary ranking diagnostics
+were:
+
+| Method/type | `candidates_score` | Recall@1 | Recall@3 | Recall@5 | MRR@5 | NDCG@5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| alias / ICD-10 | 1.000000 | 0.666667 | 1.0 | 1.0 | 1.0 | 1.0 |
+| combined / ICD-10 | 1.000000 | 0.666667 | 1.0 | 1.0 | 1.0 | 1.0 |
+| cross-encoder / ICD-10 | 0.666667 | 0.333333 | 1.0 | 1.0 | 0.75 | 0.815465 |
+| alias / RxNorm | 1.000000 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
+| combined / RxNorm | 1.000000 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
+| cross-encoder / RxNorm | 0.333333 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
+
+Overall `candidates_score` was alias `1.0`, combined `1.0`, and
+cross-encoder `0.833333`. Alias remains selected for both types: the
+cross-encoder underperformed on both ICD-10 and RxNorm. The
+cross-encoder remains available for local ablation. US-014 is still planned
+and has no runnable LLM reranker; the mandatory comparison command therefore
+returns a controlled blocker with null LLM/ensemble metrics instead of
+fabricating a comparison. Threshold calibration and reported internal quality
+both use dev because this fixture has no separate reranker validation split.
+
 ## Schedule Safety Floors
 
 These floors are sanity checks, not final quality targets. Do not optimize

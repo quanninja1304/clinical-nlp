@@ -104,14 +104,20 @@ unbounded high-recall list.
 Candidate order does not change set-based scoring, but outputs must remain
 deterministic. Sort by descending score and break ties by code.
 
-Candidate generation supports three explicit local arms: `alias`, `embedding`,
-and `combined`. The deterministic US-007 alias/string matcher remains the
-production default and fallback. US-015 embedding retrieval uses separate
-ICD-10 and RxNorm indexes and feeds the same per-type thresholds and maximum
-candidate counts; `combined` unions both pools before the same deterministic
-selection. Missing or invalid local embedding artifacts must not crash batch
-inference, while strict evaluation must surface the fallback instead of
-silently scoring it as embedding behavior.
+Candidate linking supports four explicit local arms: `alias`, `embedding`,
+`combined`, and `cross_encoder`. The deterministic US-007 alias/string matcher
+remains the production default and fallback. US-015 embedding retrieval uses
+separate ICD-10 and RxNorm indexes and feeds the same per-type thresholds and
+maximum candidate counts; `combined` unions both pools before the same
+deterministic selection. US-017 `cross_encoder` only scores and reranks the
+fixed `combined` pool: it must never introduce a code outside that pool, sorts
+equal scores by code, and remains an opt-in lab/ablation arm.
+
+Missing or invalid local neural artifacts must not crash batch inference. A
+cross-encoder batch failure falls back atomically to alias linking for the
+whole document so one output never mixes partially reranked and fallback
+entities. Strict embedding/cross-encoder evaluation must surface any fallback
+as an error instead of silently attributing alias behavior to a neural arm.
 
 ## Batch Submission Contract
 

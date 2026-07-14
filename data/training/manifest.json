@@ -78,6 +78,10 @@
       "purpose": "training"
     },
     {
+      "path": "configs/cross_encoder_training.json",
+      "purpose": "training"
+    },
+    {
       "path": "configs/tuning.json",
       "purpose": "threshold_tuning"
     },
@@ -96,6 +100,8 @@
     "python -c \"audit repo-root input.zip as unlabeled structure-only public test data\"",
     "python scripts/train_ner.py --validate-only",
     "python scripts/train_ner.py --device cuda --fp16",
+    "python scripts/train_cross_encoder.py --validate-only",
+    "python scripts/train_cross_encoder.py --device cuda",
     "python scripts/verify/check_training_data.py",
     "python scripts/verify/check_test_set_leakage.py"
   ],

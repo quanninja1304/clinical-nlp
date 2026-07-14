@@ -1,6 +1,6 @@
 # US-017 Cross-Encoder Reranking Baseline (Lab-Only)
 
-Status: planned
+Status: implemented
 
 ## Product Contract
 
@@ -96,8 +96,14 @@ and VRAM cost of LLM-based reranking.
 | Level | Command |
 |---|---|
 | Unit | `python -m pytest tests/test_cross_encoder_reranker.py` |
+| Unit | `python -m pytest tests/test_cross_encoder_training.py tests/test_ranking_metrics.py tests/test_us017_verification.py` |
+| Integration | `python scripts/train_cross_encoder.py --validate-only --device cuda` |
+| Integration | `python scripts/train_cross_encoder.py --device cuda` |
 | Integration | `python scripts/verify/eval_candidate_linking.py --method cross_encoder` |
 | Integration | `python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder` |
+| Integration | `python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda` |
+| Platform | `python scripts/verify/benchmark_cross_encoder.py --device cuda` |
+| E2E | `python scripts/verify/check_us017.py --device cuda` |
 
 ## Evidence
 
@@ -106,3 +112,19 @@ Record model architecture/size, training data reformatting summary,
 ICD-10 vs RxNorm, MRR/NDCG@k results, latency and VRAM measurements under
 full-pipeline co-residency, and the final reranking method decision for US-007
 with justification.
+
+Recorded evidence: `US-017-cross-encoder-reranker-evidence.json`.
+
+Implementation result: the 117,654,145-parameter local multilingual MiniLM
+sequence-pair classifier was fine-tuned on RTX 3090 Ti using 33 deterministic
+seed+silver pairs and evaluated on 11 dev pairs. It only reranks a fixed
+combined US-015 pool. Alias remains the selected ICD-10 and RxNorm production
+path: the cross-encoder scored `0.666667` vs alias `1.0` for ICD-10 and
+`0.333333` vs alias `1.0` for RxNorm. The cross-encoder remains available as a
+self-hosted lab ablation.
+
+US-014 is still `planned` and has no runnable LLM reranker. The required
+`llm_vs_cross_encoder` command therefore returns controlled exit code `2` with
+`us014_llm_rerank_unavailable`, null LLM/ensemble metrics, and no substitute
+model. This dependency blocker is recorded rather than represented as a
+completed comparison.

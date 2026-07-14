@@ -66,6 +66,13 @@ weights live under `models/us015-multilingual-embedding/model`; generated
 ICD-10 and RxNorm indexes are separate ignored files under `indexes/`. Neither
 weights, tokenizer cache, vectors, nor index archives are committed.
 
+US-017 registers a 117,654,145-parameter sequence-pair classifier fine-tuned
+from that same pinned Apache-2.0 multilingual MiniLM base. Its generated local
+checkpoint lives at `models/us017-cross-encoder/checkpoint-final/`; weights,
+tokenizer copies, training reports, and caches are ignored. Normal scoring is
+strictly local (`local_files_only=True`, `uses_external_api=false`). Alias
+remains the shipped candidate-linking default.
+
 The selected dev-set threshold configuration is
 `configs/tuning/selected_thresholds.json`.
 
@@ -118,6 +125,22 @@ python scripts/build_embedding_indexes.py --device cuda
 The builder uses the tracked terminology TSVs only, forces local/offline model
 loading, and emits term counts, fingerprints, checksums, latency, and peak VRAM.
 
+Validate the deterministic pair reformatting, then fine-tune US-017 on the lab
+GPU:
+
+```powershell
+python scripts/train_cross_encoder.py --validate-only --device cuda
+python scripts/train_cross_encoder.py --device cuda
+```
+
+The optimizer sees only `seed+silver`: 33 fixed-pool pairs (7 positive, 26
+hard negative). Dev contributes 11 evaluation pairs (4 positive, 7 negative)
+and is not used for gradient updates. Candidate text uses terminology-backed
+preferred names/synonyms/aliases. Because the fixture has no clinical
+description column, its required short-description slot is a deterministic
+identifier summary built only from the preferred name, terminology, and code;
+no unsupported clinical definition is invented.
+
 ## Inference
 
 Prepare official-style input files:
@@ -157,11 +180,18 @@ the two ablation modes are available end to end:
 ```powershell
 python scripts/run_batch_inference.py --candidate-method embedding
 python scripts/run_batch_inference.py --candidate-method combined
+python scripts/run_batch_inference.py --candidate-method cross_encoder --cross-encoder-device cuda
 ```
 
 If an embedding model, index, or device is unavailable, batch inference keeps
 the alias linker and reports the fallback reason. Strict evaluation commands
 do not permit that fallback silently.
+
+The optional `cross_encoder` mode reranks one combined US-015 pool and cannot
+add codes outside it. If the local index/checkpoint/device is missing, ordinary
+batch inference atomically falls back to the unchanged alias linker and
+reports the reason. Strict cross-encoder evaluation fails instead of silently
+substituting alias.
 
 The batch CLI runs the runtime guard by default before inference and package
 generation. If one input file fails, the runner writes a valid empty JSON list
@@ -197,6 +227,11 @@ python scripts/verify/eval_candidate_linking.py --method alias
 python scripts/verify/eval_candidate_linking.py --method embedding
 python scripts/verify/eval_candidate_linking.py --method combined
 python scripts/verify/calibrate_embedding_thresholds.py
+python scripts/verify/eval_candidate_linking.py --method cross_encoder
+python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda
+python scripts/verify/benchmark_cross_encoder.py --device cuda
+python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder
+python scripts/verify/check_us017.py --device cuda
 python scripts/verify/error_analysis_report.py
 ```
 
@@ -228,6 +263,23 @@ selected for RxNorm. The calibrated embedding and combined arms then tied, but
 did not improve, alias for either terminology. Alias therefore remains the
 simpler production default while the self-hosted arms stay available for
 ablation and future broader terminology data.
+
+The US-017 dev-only reranking benchmark used the same combined retrieval pools
+for every reranked entity:
+
+| Candidate method | Overall `candidates_score` | ICD-10 | RxNorm |
+| --- | ---: | ---: | ---: |
+| alias | 1.000000 | 1.000000 | 1.000000 |
+| combined pool baseline | 1.000000 | 1.000000 | 1.000000 |
+| cross-encoder | 0.833333 | 0.666667 | 0.333333 |
+
+Cross-encoder ICD-10 ranking reached Recall@1/3/5 of
+`0.333333/1.0/1.0`, MRR@5 `0.75`, and NDCG@5 `0.815465`; RxNorm reached
+`1.0` for every reported ranking metric. Its calibrated candidate sets still
+underperformed alias for both ICD-10 and RxNorm. Alias remains selected for
+both types; cross-encoder is retained as a self-hosted lab ablation. US-014 is
+still planned, so `llm_vs_cross_encoder` returns a controlled dependency
+blocker with null LLM/ensemble metrics rather than substituting another model.
 
 An unlabeled CUDA crash/package audit also processed all 100 files from the
 Git-ignored organizer `input.zip`: 100 succeeded, 0 failed, crash rate `0`, and
@@ -286,6 +338,12 @@ commands, known limitations, and hardware assumptions.
 - The US-015 embedding/combined arms reached full retrieval-pool recall but did
   not improve current internal-dev `candidates_score`; alias remains selected
   for both ICD-10 and RxNorm until broader licensed terminology/dev data exists.
+- The US-017 cross-encoder is trained and executable but uses only 33 tiny
+  synthetic training pairs. It underperformed alias for ICD-10 and did not
+  improve RxNorm, so it remains lab-only. Its threshold and reported quality
+  both use dev because no separate reranker validation/test split exists.
+- US-014 has no runnable LLM reranker, so the mandatory LLM comparison is
+  explicitly blocked and no LLM/ensemble metrics are claimed.
 - No external APIs or network calls are used during normal inference.
 
 ## Hardware Assumptions
@@ -300,3 +358,11 @@ build encoded 33 terminology-name rows in 2.538 seconds (76.92 ms per row,
 including model load), with 510,923,264 bytes peak allocated and 522,190,848
 bytes peak reserved Torch VRAM. The selected alias path and optional embedding
 index queries remain CPU-capable after the generated indexes exist locally.
+
+US-017 fine-tuning ran 60 steps in 2.13 seconds on the same RTX 3090 Ti, with
+2,427,352,576 bytes peak allocated and 3,024,093,184 bytes peak reserved Torch
+VRAM. A co-resident benchmark loaded US-013 NER, US-015 embedding, and US-017
+cross-encoder together: an 11-pair batch measured P50/P95 latency of
+8.78/9.56 ms, 1,229 pairs/second, 1,541,491,712 bytes peak allocated, and no
+OOM. These are internal-fixture system measurements, not official quality or
+100-document throughput scores.

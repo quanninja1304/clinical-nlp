@@ -9,7 +9,12 @@ from clinical_nlp.batch import (
     run_batch_inference,
 )
 from clinical_nlp.extraction import HybridEntityExtractor, NeuralEntityExtractor
-from clinical_nlp.linking import ALIAS_METHOD, COMBINED_METHOD
+from clinical_nlp.linking import (
+    ALIAS_METHOD,
+    COMBINED_METHOD,
+    CROSS_ENCODER_METHOD,
+    CrossEncoderCandidateLinker,
+)
 from clinical_nlp.terminology import ICD10, RXNORM
 from clinical_nlp.validation.official_schema import validate_file_payload, validate_submission_package
 from scripts import run_batch_inference as batch_cli
@@ -200,6 +205,33 @@ def test_batch_report_exposes_preflight_fallback_without_linkable_entities(tmp_p
     assert set(report["fallback_reasons"]) == {ICD10, RXNORM}
 
 
+def test_cross_encoder_batch_mode_falls_back_to_unchanged_alias_linker(tmp_path):
+    raw_text = "Chan doan viem phoi, dung aspirin."
+    pipeline = build_default_pipeline(
+        candidate_method=CROSS_ENCODER_METHOD,
+        embedding_model_path=tmp_path / "missing-embedding-model",
+        embedding_index_dir=tmp_path / "missing-indexes",
+        cross_encoder_model_path=tmp_path / "missing-cross-encoder",
+        cross_encoder_device="cpu",
+        cross_encoder_batch_size=2,
+        cross_encoder_max_length=64,
+    )
+
+    payload = pipeline.predict(raw_text)
+    report = pipeline.candidate_linking_report()
+
+    assert isinstance(pipeline.linker, CrossEncoderCandidateLinker)
+    by_text = {entity["text"]: entity for entity in payload}
+    assert by_text["viem phoi"]["candidates"] == ["J18"]
+    assert by_text["aspirin"]["candidates"] == ["1191"]
+    assert report["requested_method"] == CROSS_ENCODER_METHOD
+    assert report["effective_method"] == ALIAS_METHOD
+    assert report["pool_method"] == COMBINED_METHOD
+    assert report["fallback"]["used"] is True
+    assert "combined retrieval unavailable" in report["fallback"]["reason"]
+    assert set(report["fallback_reasons"]) == {CROSS_ENCODER_METHOD}
+
+
 def test_batch_cli_preserves_per_terminology_fallback_report(tmp_path, capsys):
     input_dir = tmp_path / "input"
     input_dir.mkdir()
@@ -234,6 +266,49 @@ def test_batch_cli_preserves_per_terminology_fallback_report(tmp_path, capsys):
     assert report["effective_method"] == ALIAS_METHOD
     assert report["per_terminology"][ICD10]["status"] == "alias_fallback"
     assert report["per_terminology"][RXNORM]["status"] == "alias_fallback"
+
+
+def test_batch_cli_accepts_optional_cross_encoder_runtime_arguments(tmp_path, capsys):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "1.txt").write_text("Chan doan viem phoi.", encoding="utf-8")
+
+    returncode = batch_cli.main(
+        [
+            "--input-dir",
+            str(input_dir),
+            "--output-dir",
+            str(tmp_path / "output"),
+            "--zip-path",
+            str(tmp_path / "output.zip"),
+            "--log-path",
+            str(tmp_path / "errors.jsonl"),
+            "--candidate-method",
+            CROSS_ENCODER_METHOD,
+            "--embedding-model-path",
+            str(tmp_path / "missing-embedding-model"),
+            "--embedding-index-root",
+            str(tmp_path / "missing-indexes"),
+            "--cross-encoder-model-path",
+            str(tmp_path / "missing-cross-encoder"),
+            "--cross-encoder-device",
+            "cpu",
+            "--cross-encoder-batch-size",
+            "2",
+            "--cross-encoder-max-length",
+            "64",
+            "--skip-runtime-guard",
+            "--no-package-validation",
+        ]
+    )
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)["candidate_linking"]
+
+    assert returncode == 0
+    assert captured.err == ""
+    assert report["requested_method"] == CROSS_ENCODER_METHOD
+    assert report["effective_method"] == ALIAS_METHOD
+    assert report["fallback"]["used"] is True
 
 
 def test_batch_preserves_crlf_in_original_raw_character_offsets(tmp_path):
