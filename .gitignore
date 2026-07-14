@@ -39,9 +39,40 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.cache/
+cache/
 
 # Local notebooks and experiment scratch outputs.
 .ipynb_checkpoints/
 runs/
 outputs/
 artifacts/
+
+# Local model training, tracking, and checkpoint artifacts. Keep only explicit
+# text metadata allowlisted by a model directory's own .gitignore.
+checkpoints/
+wandb/
+mlruns/
+lightning_logs/
+hf_cache/
+huggingface/
+*.bin
+*.ckpt
+*.h5
+*.joblib
+*.npy
+*.npz
+*.onnx
+*.pb
+*.pkl
+*.pt
+*.pth
+*.safetensors
+
+# Generated batch inference artifacts.
+output/
+output.zip
+batch_inference_errors.jsonl
+
+# Organizer-provided unlabeled official input archive (audit/inference only).
+input.zip

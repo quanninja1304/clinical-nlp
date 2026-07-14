@@ -29,6 +29,9 @@ def evaluate_extraction(
     boundary_errors: list[dict[str, Any]] = []
     type_confusions: Counter[str] = Counter()
     high_risk_confusions: Counter[str] = Counter()
+    exact_boundary_comparisons = 0
+    high_risk_pair_opportunities: Counter[str] = Counter()
+    high_risk_pair_confusions: Counter[str] = Counter()
     false_positive_examples: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     total_tp = total_fp = total_fn = 0
@@ -58,13 +61,16 @@ def evaluate_extraction(
         for _, _, entity_type in false_negative_keys:
             per_type[entity_type]["fn"] += 1
 
-        _collect_type_confusions(
+        comparison_count, pair_opportunities, pair_confusions = _collect_type_confusions(
             record_id,
             gold_entities,
             predicted_entities,
             type_confusions,
             high_risk_confusions,
         )
+        exact_boundary_comparisons += comparison_count
+        high_risk_pair_opportunities.update(pair_opportunities)
+        high_risk_pair_confusions.update(pair_confusions)
         boundary_errors.extend(
             _boundary_errors(record_id, gold_entities, predicted_entities)
         )
@@ -96,7 +102,26 @@ def evaluate_extraction(
             "examples": boundary_errors[:10],
         },
         "type_confusions": dict(sorted(type_confusions.items())),
+        "type_confusion_rate": {
+            "confusions": sum(type_confusions.values()),
+            "exact_boundary_comparisons": exact_boundary_comparisons,
+            "rate": _safe_div(
+                sum(type_confusions.values()),
+                exact_boundary_comparisons,
+            ),
+        },
         "high_risk_type_confusions": dict(sorted(high_risk_confusions.items())),
+        "high_risk_type_confusion_rates": {
+            pair_name: {
+                "confusions": high_risk_pair_confusions[pair_name],
+                "opportunities": high_risk_pair_opportunities[pair_name],
+                "rate": _safe_div(
+                    high_risk_pair_confusions[pair_name],
+                    high_risk_pair_opportunities[pair_name],
+                ),
+            }
+            for pair_name in sorted(_high_risk_pair_names())
+        },
         "false_positive_examples": dict(false_positive_examples),
         "safety_floor": {
             "metric": "macro_f1",
@@ -189,19 +214,45 @@ def _collect_type_confusions(
     predicted_entities: Sequence[Mapping[str, Any]],
     type_confusions: Counter[str],
     high_risk_confusions: Counter[str],
-) -> None:
+) -> tuple[int, Counter[str], Counter[str]]:
+    exact_boundary_comparisons = 0
+    pair_opportunities: Counter[str] = Counter()
+    pair_confusions: Counter[str] = Counter()
     for gold in gold_entities:
         gold_start, gold_end = gold["position"]
         for predicted in predicted_entities:
             pred_start, pred_end = predicted["position"]
             if [gold_start, gold_end] != [pred_start, pred_end]:
                 continue
+            exact_boundary_comparisons += 1
+            pair = next(
+                (
+                    risk_pair
+                    for risk_pair in HIGH_RISK_TYPE_PAIRS
+                    if gold["type"] in risk_pair and predicted["type"] in risk_pair
+                ),
+                None,
+            )
+            if pair is not None:
+                pair_name = _high_risk_pair_name(pair)
+                pair_opportunities[pair_name] += 1
             if gold["type"] == predicted["type"]:
                 continue
             key = f"{gold['type']} -> {predicted['type']}"
             type_confusions[key] += 1
-            if frozenset((gold["type"], predicted["type"])) in HIGH_RISK_TYPE_PAIRS:
+            if pair is not None:
                 high_risk_confusions[key] += 1
+                pair_confusions[pair_name] += 1
+    return exact_boundary_comparisons, pair_opportunities, pair_confusions
+
+
+def _high_risk_pair_names() -> tuple[str, ...]:
+    return tuple(_high_risk_pair_name(pair) for pair in HIGH_RISK_TYPE_PAIRS)
+
+
+def _high_risk_pair_name(pair: frozenset[str]) -> str:
+    ordered = [entity_type for entity_type in OFFICIAL_ENTITY_TYPES if entity_type in pair]
+    return " <-> ".join(ordered)
 
 
 def _boundary_errors(

@@ -12,7 +12,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from clinical_nlp.batch import run_batch_inference  # noqa: E402
+from clinical_nlp.batch import build_default_pipeline, run_batch_inference  # noqa: E402
 from clinical_nlp.runtime import evaluate_runtime_constraints  # noqa: E402
 
 
@@ -42,6 +42,29 @@ def main(argv: list[str] | None = None) -> int:
         help="Runtime constraint registry JSON checked before batch inference.",
     )
     parser.add_argument(
+        "--model",
+        choices=("rule", "neural", "rule_neural_hybrid"),
+        default="rule",
+        help="US-013 extraction arm. Neural loading is local-only.",
+    )
+    parser.add_argument(
+        "--model-path",
+        default="models/us013-neural-ner/checkpoint-final",
+        help="Local neural checkpoint used by neural/hybrid modes.",
+    )
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "cuda"),
+        default="auto",
+        help="Neural inference device.",
+    )
+    parser.add_argument(
+        "--confidence-threshold",
+        type=float,
+        default=0.0,
+        help="Minimum mean token probability for a decoded neural span.",
+    )
+    parser.add_argument(
         "--skip-runtime-guard",
         action="store_true",
         help="Skip the runtime guard. Intended only for isolated debugging.",
@@ -65,6 +88,12 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
 
+    pipeline = build_default_pipeline(
+        extraction_model=args.model,
+        model_path=args.model_path,
+        device=None if args.device == "auto" else args.device,
+        confidence_threshold=args.confidence_threshold,
+    )
     report = run_batch_inference(
         args.input_dir,
         output_dir=args.output_dir,
@@ -72,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
         log_path=args.log_path,
         expected_count=args.expected_count,
         validate_package=not args.no_package_validation,
+        pipeline=pipeline,
     )
     print(json.dumps(report.to_dict(), ensure_ascii=True, indent=2, sort_keys=True))
     return 0

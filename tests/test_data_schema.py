@@ -22,14 +22,21 @@ def test_training_data_distribution_covers_required_splits_and_types():
         "audit": 1,
         "dev": 4,
         "seed": 2,
-        "silver": 1,
+        "silver": 5,
     }
     for entity_type in OFFICIAL_ENTITY_TYPES:
         assert result["entity_type_counts"][entity_type] >= 1
         assert result["gold_entity_type_counts"][entity_type] >= 1
     assert result["structure_summary"]["template_like_records"]["seed"] == 2
     assert result["structure_summary"]["template_like_records"]["dev"] == 3
-    assert result["structure_summary"]["template_like_records"]["silver"] == 1
+    assert result["structure_summary"]["template_like_records"]["silver"] == 5
+    assert result["training_entity_type_counts"] == {
+        OFFICIAL_ENTITY_TYPES[0]: 6,
+        OFFICIAL_ENTITY_TYPES[1]: 4,
+        OFFICIAL_ENTITY_TYPES[2]: 4,
+        OFFICIAL_ENTITY_TYPES[3]: 3,
+        OFFICIAL_ENTITY_TYPES[4]: 4,
+    }
 
 
 def test_training_data_covers_assertions_and_candidate_labels():
@@ -50,7 +57,7 @@ def test_training_data_keeps_silver_and_exploratory_records_separate():
     result = report.to_dict()
 
     assert result["label_status_counts"]["gold"] == 6
-    assert result["label_status_counts"]["silver"] == 1
+    assert result["label_status_counts"]["silver"] == 5
     assert result["label_status_counts"]["exploratory"] == 1
     assert result["known_silver_label_failure_modes"]
 
@@ -68,6 +75,30 @@ def test_public_input_zip_audit_is_documented_without_labels():
     assert audit["length_chars"]["max"] == 4428
     assert "unlabeled audit" in audit["allowed_usage"]
     assert "tuning" in audit["forbidden_usage"]
+
+
+def test_ner_training_config_is_registered_and_uses_seed_silver_only():
+    manifest = json.loads(
+        Path(DATA_ROOT, "manifest.json").read_text(encoding="utf-8")
+    )
+    config_entry = {
+        "path": "configs/ner_training.json",
+        "purpose": "training",
+    }
+    assert config_entry in manifest["configs"]
+
+    config = json.loads(
+        Path(DATA_ROOT, config_entry["path"]).read_text(encoding="utf-8")
+    )
+    assert config["train_splits"] == ["seed", "silver"]
+    assert config["input_paths"] == [
+        "data/training/splits/seed.jsonl",
+        "data/training/splits/silver.jsonl",
+    ]
+    assert config["eval_split"] == "dev"
+    assert config["base_model"] == "distilbert-base-multilingual-cased"
+    assert config["output_dir"] == "models/us013-neural-ner/checkpoint-final"
+    assert config["official_test_usage"] == "forbidden"
 
 
 def test_silver_records_cannot_satisfy_seed_dev_gold_coverage(tmp_path):

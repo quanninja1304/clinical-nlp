@@ -20,6 +20,7 @@ from clinical_nlp.validation.official_schema import (
 
 SPLITS = ("seed", "dev", "silver", "audit")
 GOLD_SPLITS = ("seed", "dev")
+NER_TRAINING_SPLITS = ("seed", "silver")
 DIAGNOSIS_TYPE = OFFICIAL_ENTITY_TYPES[3]
 MEDICATION_TYPE = OFFICIAL_ENTITY_TYPES[4]
 
@@ -36,6 +37,7 @@ class DataValidationError(ValueError):
 class DataValidationReport:
     split_counts: dict[str, int]
     entity_type_counts: dict[str, int]
+    training_entity_type_counts: dict[str, int]
     assertion_counts: dict[str, int]
     candidate_entity_counts: dict[str, int]
     gold_entity_type_counts: dict[str, int]
@@ -51,6 +53,7 @@ class DataValidationReport:
         return {
             "split_counts": self.split_counts,
             "entity_type_counts": self.entity_type_counts,
+            "training_entity_type_counts": self.training_entity_type_counts,
             "assertion_counts": self.assertion_counts,
             "candidate_entity_counts": self.candidate_entity_counts,
             "gold_entity_type_counts": self.gold_entity_type_counts,
@@ -90,6 +93,7 @@ def validate_training_data(root: str | Path = "data/training") -> DataValidation
 
     split_counts: Counter[str] = Counter()
     entity_type_counts: Counter[str] = Counter()
+    training_entity_type_counts: Counter[str] = Counter()
     assertion_counts: Counter[str] = Counter()
     candidate_entity_counts: Counter[str] = Counter()
     gold_entity_type_counts: Counter[str] = Counter()
@@ -124,6 +128,8 @@ def validate_training_data(root: str | Path = "data/training") -> DataValidation
             for entity in entities if isinstance(entities, list) else []:
                 entity_type = entity.get("type")
                 entity_type_counts[entity_type] += 1
+                if split in NER_TRAINING_SPLITS:
+                    training_entity_type_counts[entity_type] += 1
                 if split in GOLD_SPLITS:
                     gold_entity_type_counts[entity_type] += 1
                 for assertion in entity.get("assertions", []):
@@ -144,6 +150,7 @@ def validate_training_data(root: str | Path = "data/training") -> DataValidation
 
     _validate_coverage(
         entity_type_counts,
+        training_entity_type_counts,
         assertion_counts,
         candidate_entity_counts,
         gold_entity_type_counts,
@@ -161,6 +168,10 @@ def validate_training_data(root: str | Path = "data/training") -> DataValidation
     return DataValidationReport(
         split_counts={split: split_counts[split] for split in SPLITS},
         entity_type_counts=dict(sorted(entity_type_counts.items())),
+        training_entity_type_counts={
+            entity_type: training_entity_type_counts[entity_type]
+            for entity_type in OFFICIAL_ENTITY_TYPES
+        },
         assertion_counts={label: assertion_counts[label] for label in ASSERTION_LABELS},
         candidate_entity_counts=dict(sorted(candidate_entity_counts.items())),
         gold_entity_type_counts=dict(sorted(gold_entity_type_counts.items())),
@@ -247,6 +258,7 @@ def _validate_candidate_codes(
 
 def _validate_coverage(
     entity_type_counts: Counter[str],
+    training_entity_type_counts: Counter[str],
     assertion_counts: Counter[str],
     candidate_entity_counts: Counter[str],
     gold_entity_type_counts: Counter[str],
@@ -257,6 +269,17 @@ def _validate_coverage(
     missing_types = [entity_type for entity_type in OFFICIAL_ENTITY_TYPES if not entity_type_counts[entity_type]]
     if missing_types:
         issues.append(f"seed/dev/silver data missing entity type coverage: {missing_types}")
+
+    missing_training_types = [
+        entity_type
+        for entity_type in OFFICIAL_ENTITY_TYPES
+        if not training_entity_type_counts[entity_type]
+    ]
+    if missing_training_types:
+        issues.append(
+            "seed/silver NER training data missing entity type coverage: "
+            f"{missing_training_types}"
+        )
 
     missing_gold_types = [
         entity_type

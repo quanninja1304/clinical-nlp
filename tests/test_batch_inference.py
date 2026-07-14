@@ -1,7 +1,14 @@
 import json
 import zipfile
 
-from clinical_nlp.batch import BatchInferencePipeline, run_batch_inference
+import pytest
+
+from clinical_nlp.batch import (
+    BatchInferencePipeline,
+    build_default_pipeline,
+    run_batch_inference,
+)
+from clinical_nlp.extraction import HybridEntityExtractor, NeuralEntityExtractor
 from clinical_nlp.validation.official_schema import validate_file_payload, validate_submission_package
 
 
@@ -138,3 +145,42 @@ def test_default_pipeline_composes_existing_modules():
     pipeline = BatchInferencePipeline.__mro__[0]
 
     assert pipeline.__name__ == "BatchInferencePipeline"
+
+
+def test_pipeline_exposes_strict_neural_and_optional_hybrid_modes():
+    neural = build_default_pipeline(extraction_model="neural", device="cpu")
+    hybrid = build_default_pipeline(
+        extraction_model="rule_neural_hybrid",
+        device="cpu",
+    )
+
+    assert isinstance(neural.extractor, NeuralEntityExtractor)
+    assert isinstance(hybrid.extractor, HybridEntityExtractor)
+    assert hybrid.extractor.fallback_on_neural_error is True
+
+
+def test_pipeline_rejects_unknown_extraction_mode():
+    with pytest.raises(ValueError, match="extraction_model"):
+        build_default_pipeline(extraction_model="unknown")
+
+
+def test_batch_preserves_crlf_in_original_raw_character_offsets(tmp_path):
+    input_dir = tmp_path / "input"
+    output_dir = tmp_path / "output"
+    zip_path = tmp_path / "output.zip"
+    input_dir.mkdir()
+    raw_text = "Dong dau\r\nChan doan viem phoi."
+    (input_dir / "1.txt").write_bytes(raw_text.encode("utf-8"))
+
+    report = run_batch_inference(
+        input_dir,
+        output_dir=output_dir,
+        zip_path=zip_path,
+    )
+
+    assert report.failed == 0
+    payload = _read_output_json(output_dir, "1")
+    pneumonia = next(entity for entity in payload if entity["text"] == "viem phoi")
+    start = raw_text.index("viem phoi")
+    assert pneumonia["position"] == [start, start + len("viem phoi")]
+    validate_submission_package(zip_path, input_dir=input_dir)

@@ -14,6 +14,28 @@ These constraints apply to the project pipeline, including data-generation
 steps that depend on LLMs. If a one-off manual reference step is used, it must
 be recorded as provenance and excluded from the required reproducible path.
 
+US-013 registers both the zero-parameter rule fallback/ablation baseline and a
+multilingual DistilBERT token classifier below the 9B ceiling. A one-time public
+base-weight download is permitted during setup/training, but saved checkpoint
+inference must use the local artifact directory with network fallback disabled
+and `uses_external_api=false`.
+
+Recorded US-013 hardware evidence is a 24-epoch fp16 run on an NVIDIA GeForce
+RTX 3090 Ti. The resulting token classifier has 134,742,539 parameters and
+training loss `0.5419759841`. An independent offline rerun with
+`--local-files-only` reproduced the exact model artifact SHA-256
+`2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d`,
+training loss `0.5419759841170162`, and eval loss `0.9628821015357971`.
+Strict-neural CUDA batch inference subsequently processed all 100 unlabeled
+official inputs with 0 failures and a validated temporary package. The US-013
+story records the passing repository-wide, runtime, CUDA-evaluation, benchmark,
+and reproducibility verification bundle.
+
+Large weights, optimizer state, model caches, `input.zip`, environments,
+Harness databases/CLI binaries, and generated submission files are local
+artifacts and must not be committed. Small model metadata and exact reproduction
+commands remain tracked.
+
 ## Runtime Constraint Guard
 
 The project must include a guard that exits non-zero when a hard constraint is

@@ -1,6 +1,6 @@
 # US-013 Neural NER Fine-Tune (Lab-Only)
 
-Status: planned
+Status: implemented
 
 ## Product Contract
 
@@ -77,6 +77,12 @@ iterate on within the lab GPU's shared-access time constraints. Reserve budget
 for at least one hyperparameter/data-size ablation pass, since the seed/dev set
 built in US-003 is likely to be small.
 
+The recorded training-length ablation held data, deterministic seed, and
+learning rate `5e-5` constant. Run A used 8 epochs and produced all-`O` neural
+decoding with dev `text_score=0.0`. Run B used 24 epochs, reached neural
+`text_score=0.133333`, and was retained as the final neural checkpoint. The
+official unlabeled `input.zip` was not used to choose the epoch count.
+
 ## Verification
 
 | Level | Command |
@@ -87,7 +93,52 @@ built in US-003 is likely to be small.
 
 ## Evidence
 
-Record per-type metrics for rule-only, neural-only, and hybrid configurations;
-confusion tables; false-positive review; training data size and class
-distribution used; and the final configuration decision with justification
-(including the case where rule-based or hybrid is kept over pure neural).
+- Training used only the seven committed `seed`+`silver` records (21 entity
+  mentions across all five official types); `dev` was held out from optimizer
+  input. The organizer `input.zip` was never used for labels or tuning.
+- The configured `distilbert-base-multilingual-cased` token classifier was
+  fine-tuned for 24 epochs with fp16 on an NVIDIA GeForce RTX 3090 Ti. The
+  saved model contains 134,742,539 parameters and recorded training loss
+  `0.5419759841`.
+- An independent offline 24-epoch rerun using `--local-files-only` reproduced
+  training loss `0.5419759841170162`, eval loss `0.9628821015357971`, and the
+  exact `model.safetensors` SHA-256
+  `2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d`.
+- Raw end-exclusive character spans are aligned through fast-tokenizer offset
+  mappings and decoded back into the five-field US-001 entity schema. The
+  unchanged rule extractor remains available as both fallback and ablation.
+- Same-dev official-simulator ablation:
+
+  | Mode | `text_score` | Outcome |
+  | --- | ---: | --- |
+  | rule-only | 1.000000 | selected shipped path |
+  | neural-only | 0.133333 | underperformed rule; retained for ablation |
+  | neural+rule hybrid | 0.818182 | improved over neural, below rule |
+
+- The measured result therefore follows the acceptance criterion not to
+  force-adopt an inferior neural model: rule-only remains selected, while
+  neural and hybrid remain explicit local modes.
+- Official unlabeled crash/package audit source: repo-local `input.zip`, 100
+  files, SHA-256
+  `46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35`.
+  Strict-neural CUDA batch inference reported `succeeded=100`, `failed=0`,
+  `crash_rate=0`, and `package_validated=true`. Extraction and packaging
+  outputs lived only under `/tmp`; no predictions became labels or tuning
+  input. The command form was:
+
+  ```bash
+  .conda/bin/python scripts/run_batch_inference.py \
+    --input-dir <temporary-input> \
+    --output-dir <temporary-output> \
+    --zip-path <temporary-output.zip> \
+    --expected-count 100 \
+    --model neural \
+    --device cuda
+  ```
+
+- Final verification on the implementation worktree passed:
+  `.conda/bin/python -m pytest tests` (`140 passed`), runtime constraints,
+  training-data/leakage guards, strict neural and strict hybrid CUDA evals,
+  the three-arm benchmark, the complete `check_us013.py` bundle, and the
+  reproducibility rehearsal. `git diff --check` and the forbidden-artifact
+  tracked-file audit were also clean.

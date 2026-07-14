@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any, Protocol, Sequence
 
 from clinical_nlp.assertions import RuleBasedAssertionPredictor
-from clinical_nlp.extraction import RuleBasedEntityExtractor, build_default_extractor
+from clinical_nlp.extraction import (
+    build_default_extractor,
+    build_hybrid_extractor,
+    build_neural_extractor,
+)
 from clinical_nlp.linking import CandidateSetLinker
 from clinical_nlp.validation.official_schema import (
     ValidationError,
@@ -22,6 +26,11 @@ from clinical_nlp.validation.official_schema import (
 class EntityPipeline(Protocol):
     def predict(self, text: str) -> list[dict[str, Any]]:
         """Return one validated entity payload for a raw note."""
+
+
+class EntityExtractor(Protocol):
+    def extract(self, text: str) -> list[dict[str, Any]]:
+        """Return validated raw-offset entities for one note."""
 
 
 @dataclass(frozen=True)
@@ -66,7 +75,7 @@ class BatchInferencePipeline:
 
     def __init__(
         self,
-        extractor: RuleBasedEntityExtractor,
+        extractor: EntityExtractor,
         assertion_predictor: RuleBasedAssertionPredictor,
         linker: CandidateSetLinker,
     ):
@@ -86,14 +95,40 @@ def build_default_pipeline(
     *,
     training_root: str | Path = "data/training",
     terminology_root: str | Path = "data/terminology/minimal",
+    extraction_model: str = "rule",
+    model_path: str | Path = "models/us013-neural-ner/checkpoint-final",
+    device: str | None = None,
+    confidence_threshold: float = 0.0,
 ) -> BatchInferencePipeline:
-    """Build the local, reproducible inference pipeline."""
+    """Build a local pipeline with an explicit US-013 extraction arm."""
 
-    return BatchInferencePipeline(
-        extractor=build_default_extractor(
+    if extraction_model == "rule":
+        extractor: EntityExtractor = build_default_extractor(
             training_root=training_root,
             terminology_root=terminology_root,
-        ),
+        )
+    elif extraction_model == "neural":
+        extractor = build_neural_extractor(
+            model_path,
+            device=device,
+            confidence_threshold=confidence_threshold,
+        )
+    elif extraction_model == "rule_neural_hybrid":
+        extractor = build_hybrid_extractor(
+            model_path,
+            training_root=training_root,
+            terminology_root=terminology_root,
+            device=device,
+            confidence_threshold=confidence_threshold,
+            fallback_on_neural_error=True,
+        )
+    else:
+        raise ValueError(
+            "extraction_model must be rule, neural, or rule_neural_hybrid"
+        )
+
+    return BatchInferencePipeline(
+        extractor=extractor,
         assertion_predictor=RuleBasedAssertionPredictor(),
         linker=CandidateSetLinker(),
     )
@@ -167,7 +202,10 @@ def _process_one_file(
     output_name = f"output/{input_path.stem}.json"
     output_path = output_root / f"{input_path.stem}.json"
     try:
-        raw_text = input_path.read_text(encoding="utf-8")
+        # ``Path.read_text`` enables universal-newline translation and would
+        # collapse CRLF to LF, shifting every subsequent raw character offset.
+        with input_path.open("r", encoding="utf-8", newline="") as handle:
+            raw_text = handle.read()
         payload = pipeline.predict(raw_text)
         validate_file_payload(payload, raw_text=raw_text)
         status = "ok"

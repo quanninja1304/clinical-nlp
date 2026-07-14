@@ -18,8 +18,10 @@ test files as labels or tuning data.
 Official test files may only appear in `audit`, and only without labels or
 threshold decisions.
 
-The current public data drop is `D:/REsearch/vtar/input.zip`, which contains
-`input/1.txt` through `input/100.txt`. Treat both `input/*.txt` and
+The current organizer-provided data drop is the repo-local, Git-ignored
+`input.zip` (SHA-256
+`46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35`),
+which contains `input/1.txt` through `input/100.txt`. Treat both `input/*.txt` and
 `*input.zip::input/*.txt` as official public test input paths. They are allowed
 only as unlabeled audit references with explicit allowlist metadata.
 
@@ -65,6 +67,20 @@ terminology resource exists and has provenance.
 - Silver labels must be marked as silver and must not be mixed silently with
   manually verified gold labels.
 - Generated examples must pass the same schema validator as model outputs.
+- Neural NER training must fail fast unless the actual configured training
+  inputs (`seed` plus `silver`, excluding `dev`) cover all five official types.
+- Synthetic examples may use aggregate pattern families observed in
+  `input.zip`, but must use independently authored text/values and record that
+  provenance; individual official notes must never be copied and labeled.
+
+The recorded US-013 optimizer input is exactly seven `seed`+`silver` records
+with 21 mentions: 6 symptoms, 4 lab names, 4 lab results, 3 diagnoses, and 4
+medications. The held-out `dev` records are excluded from optimizer input. The
+organizer archive remains the 100-file unlabeled audit source only (SHA-256
+`46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35`). A
+strict-neural CUDA batch audit succeeded on all 100 files and validated a
+temporary package, but none of those texts or predictions became labels,
+training examples, or tuning decisions.
 
 ## Test-Set Leakage Guard
 

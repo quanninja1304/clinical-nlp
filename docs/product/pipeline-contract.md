@@ -6,7 +6,7 @@
 raw .txt clinical note
   -> schema/input validation
   -> offset-preserving internal normalization
-  -> entity extraction and type classification
+  -> selectable entity extraction and type classification (rule, neural, hybrid)
   -> assertion prediction
   -> candidate-set linking for diagnosis/medication entities
   -> per-file JSON validation
@@ -64,6 +64,12 @@ entity for scoring purposes.
   offsets.
 - Output spans must never be reported against normalized text if normalization
   changes string length or character positions.
+
+Neural tokenization must use fast-tokenizer offset mappings into the original
+raw string. Sliding windows may overlap, but decoded/deduplicated entities must
+still satisfy `text == raw_text[start:end]`. Strict neural evaluation must not
+silently substitute rule predictions; only the explicit optional hybrid mode
+may use the documented rule fallback.
 
 ## Assertions
 

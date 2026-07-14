@@ -395,7 +395,10 @@ def _load_input_texts(
     for file in text_files:
         json_name = f"output/{file.stem}.json"
         try:
-            input_texts[json_name] = file.read_text(encoding="utf-8")
+            # Preserve original line endings so package validation checks the
+            # same raw character coordinate system used during inference.
+            with file.open("r", encoding="utf-8", newline="") as handle:
+                input_texts[json_name] = handle.read()
         except UnicodeDecodeError as exc:
             if allow_unreadable_input_texts:
                 input_texts[json_name] = None

@@ -25,11 +25,55 @@
   },
   "model": {
     "registry": "configs/runtime_constraints.json",
-    "name": "rule-based-clinical-nlp-baseline",
-    "source": "project-local deterministic rules",
-    "local_path": "clinical_nlp",
-    "parameter_count": 0,
-    "weights_required": false,
+    "active_extraction_mode": "rule",
+    "active_extraction_implementation": "clinical_nlp.extraction.rule_based",
+    "supported_extraction_modes": [
+      "rule",
+      "neural",
+      "rule_neural_hybrid"
+    ],
+    "mode_implementations": {
+      "rule": "clinical_nlp.extraction.rule_based",
+      "neural": "clinical_nlp.extraction.neural",
+      "rule_neural_hybrid": "clinical_nlp.extraction.hybrid"
+    },
+    "benchmark_decision": {
+      "metric": "official score simulator text_score",
+      "selected_mode": "rule",
+      "neural_underperforms_rule": true,
+      "scores": {
+        "rule": 1.0,
+        "neural": 0.13333333333333333,
+        "rule_neural_hybrid": 0.8181818181818182
+      }
+    },
+    "entries": [
+      {
+        "role": "fallback_ablation_baseline",
+        "name": "rule-based-clinical-nlp-baseline",
+        "model_name": "rule-based-clinical-nlp-baseline",
+        "source": "project-local deterministic rules",
+        "local_path": "clinical_nlp",
+        "parameter_count": 0,
+        "uses_external_api": false,
+        "weights_required": false,
+        "weights_committed": false
+      },
+      {
+        "role": "neural_ner",
+        "name": "us013-multilingual-distilbert-ner",
+        "model_name": "distilbert-base-multilingual-cased",
+        "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+        "local_path": "models/us013-neural-ner",
+        "metadata_path": "models/us013-neural-ner/manifest.json",
+        "parameter_count": 134742539,
+        "parameter_count_status": "measured_from_us013_checkpoint",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "weight_provisioning": "train locally; generated weights and caches are intentionally excluded from git"
+      }
+    ],
     "normal_inference_network_required": false
   },
   "thresholds": {
@@ -39,23 +83,31 @@
   },
   "commands": {
     "setup": "python -m pip install -r requirements.txt",
+    "train_ner": "python scripts/train_ner.py",
+    "eval_rule_ner": "python scripts/verify/eval_extraction.py --model rule",
+    "eval_neural_ner": "python scripts/verify/eval_extraction.py --model neural",
+    "eval_hybrid_ner": "python scripts/verify/eval_extraction.py --model rule_neural_hybrid",
+    "benchmark_ner_ablation": "python scripts/verify/benchmark_ner_ablation.py --device cuda",
     "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
     "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
     "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
     "error_analysis": "python scripts/verify/error_analysis_report.py",
-    "batch_inference": "python scripts/run_batch_inference.py --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
+    "batch_inference": "python scripts/run_batch_inference.py --model rule --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
     "package_validation": "python scripts/verify/check_submission_package.py output.zip --input-dir test/input",
     "rehearsal": "python scripts/verify/check_reproducibility_package.py"
   },
   "known_limitations": [
-    "Deterministic rule-based baseline only; no trained neural model.",
+    "The committed repository contains neural model metadata but excludes generated weights and checkpoints.",
+    "The registered neural checkpoint has 134,742,539 measured parameters.",
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
     "No external APIs or normal-inference network calls."
   ],
   "hardware_assumptions": {
-    "normal_inference": "CPU-only",
-    "gpu_required": false,
-    "future_target_gpu": "RTX 3090 24GB for optional future local model work"
+    "training": "RTX 3090-class GPU with 24GB VRAM",
+    "normal_inference": "Selected rule mode is CPU-only; neural and hybrid ablations use an RTX 3090-class GPU",
+    "gpu_required_for_neural": true,
+    "verified_gpu": "NVIDIA GeForce RTX 3090 Ti with 24564 MiB",
+    "rule_fallback_cpu_supported": true
   }
 }

@@ -2,15 +2,36 @@
   "models": [
     {
       "name": "rule-based-clinical-nlp-baseline",
+      "model_name": "rule-based-clinical-nlp-baseline",
       "source": "project-local deterministic rules",
       "local_path": "clinical_nlp",
-      "parameter_count": 0
+      "parameter_count": 0,
+      "uses_external_api": false
+    },
+    {
+      "name": "us013-multilingual-distilbert-ner",
+      "model_name": "distilbert-base-multilingual-cased",
+      "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+      "local_path": "models/us013-neural-ner",
+      "parameter_count": 134742539,
+      "uses_external_api": false
     }
   ],
   "pipeline_stages": [
     {
       "name": "entity_extraction",
+      "active_mode": "rule",
       "implementation": "clinical_nlp.extraction.rule_based",
+      "supported_modes": [
+        "rule",
+        "neural",
+        "rule_neural_hybrid"
+      ],
+      "mode_implementations": {
+        "rule": "clinical_nlp.extraction.rule_based",
+        "neural": "clinical_nlp.extraction.neural",
+        "rule_neural_hybrid": "clinical_nlp.extraction.hybrid"
+      },
       "external_api": false,
       "network_required": false,
       "normal_inference_credentials": []

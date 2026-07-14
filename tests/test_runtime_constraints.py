@@ -19,9 +19,11 @@ def _base_config(tmp_path):
         "models": [
             {
                 "name": "local-rules",
+                "model_name": "local-rules",
                 "source": "project-local fixture",
                 "local_path": "model",
                 "parameter_count": 0,
+                "uses_external_api": False,
             }
         ],
         "pipeline_stages": [
@@ -51,9 +53,34 @@ def test_default_runtime_registry_passes():
     report = evaluate_runtime_constraints(env={})
 
     assert report.passed is True
-    assert report.models_checked == 1
+    assert report.models_checked == 2
     assert report.stages_checked == 4
     assert report.scanned_files >= 1
+
+
+def test_default_registry_preserves_rule_baseline_and_registers_local_neural_model():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        config = json.load(handle)
+
+    models = {model["name"]: model for model in config["models"]}
+    assert "rule-based-clinical-nlp-baseline" in models
+    neural = models["us013-multilingual-distilbert-ner"]
+    assert neural["model_name"] == "distilbert-base-multilingual-cased"
+    assert neural["parameter_count"] <= 9_000_000_000
+    assert neural["uses_external_api"] is False
+    extraction_stage = config["pipeline_stages"][0]
+    assert extraction_stage["active_mode"] == "rule"
+    assert extraction_stage["implementation"] == "clinical_nlp.extraction.rule_based"
+    assert set(extraction_stage["supported_modes"]) == {
+        "rule",
+        "neural",
+        "rule_neural_hybrid",
+    }
+    assert extraction_stage["mode_implementations"] == {
+        "rule": "clinical_nlp.extraction.rule_based",
+        "neural": "clinical_nlp.extraction.neural",
+        "rule_neural_hybrid": "clinical_nlp.extraction.hybrid",
+    }
 
 
 def test_credential_scan_includes_required_api_names():
@@ -89,6 +116,27 @@ def test_fails_when_registered_model_missing_required_fields(tmp_path):
 
     assert report.passed is False
     assert "missing_model_field" in _issue_codes(report)
+
+
+def test_fails_when_model_name_or_api_declaration_is_missing_or_untyped(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0].pop("model_name")
+    config["models"][0]["uses_external_api"] = "false"
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert {"missing_model_field", "invalid_model_field"} <= _issue_codes(report)
+
+
+def test_fails_when_registered_model_declares_external_api(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0]["uses_external_api"] = True
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert _issue_codes(report) == {"model_external_api_declared"}
 
 
 def test_fails_when_stage_declares_external_api_or_network(tmp_path):

@@ -223,3 +223,55 @@ def test_evaluation_separates_boundary_and_type_errors():
     assert report["boundary_errors"]["count"] == 1
     assert report["type_confusions"][f"{LAB_NAME} -> {LAB_RESULT}"] == 1
     assert report["high_risk_type_confusions"][f"{LAB_NAME} -> {LAB_RESULT}"] == 1
+    assert report["type_confusion_rate"] == {
+        "confusions": 1,
+        "exact_boundary_comparisons": 1,
+        "rate": 1.0,
+    }
+    lab_pair = f"{LAB_NAME} <-> {LAB_RESULT}"
+    assert report["high_risk_type_confusion_rates"][lab_pair] == {
+        "confusions": 1,
+        "opportunities": 1,
+        "rate": 1.0,
+    }
+
+
+def test_evaluation_confusion_rate_counts_correct_pair_opportunities():
+    text = "NEUT% 76,4"
+    records = [
+        {
+            "id": "r1",
+            "text": text,
+            "entities": [
+                {
+                    "text": "NEUT%",
+                    "position": [0, 5],
+                    "type": LAB_NAME,
+                    "assertions": [],
+                    "candidates": [],
+                },
+                {
+                    "text": "76,4",
+                    "position": [6, 10],
+                    "type": LAB_RESULT,
+                    "assertions": [],
+                    "candidates": [],
+                },
+            ],
+        }
+    ]
+    predictions = {
+        "r1": [
+            records[0]["entities"][0],
+            records[0]["entities"][1] | {"type": LAB_NAME},
+        ]
+    }
+
+    report = evaluate_extraction(records, predictions)
+
+    lab_pair = f"{LAB_NAME} <-> {LAB_RESULT}"
+    assert report["high_risk_type_confusion_rates"][lab_pair] == {
+        "confusions": 1,
+        "opportunities": 2,
+        "rate": 0.5,
+    }

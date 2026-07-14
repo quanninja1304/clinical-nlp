@@ -135,18 +135,26 @@ def _check_models(
             issues.append(GuardIssue("invalid_model", "model entry must be an object", path))
             continue
 
-        for field in ("name", "source", "local_path", "parameter_count"):
+        for field in ("name", "model_name", "source", "local_path"):
             value = model.get(field)
-            if value in (None, ""):
+            if not isinstance(value, str) or not value.strip():
                 issues.append(
                     GuardIssue(
                         "missing_model_field",
-                        f"model must include {field}",
+                        f"model must include non-empty string {field}",
                         f"{path}.{field}",
                     )
                 )
 
         parameter_count = model.get("parameter_count")
+        if parameter_count in (None, ""):
+            issues.append(
+                GuardIssue(
+                    "missing_model_field",
+                    "model must include parameter_count",
+                    f"{path}.parameter_count",
+                )
+            )
         if isinstance(parameter_count, bool) or not isinstance(parameter_count, (int, float)):
             issues.append(
                 GuardIssue(
@@ -171,6 +179,33 @@ def _check_models(
                     f"{path}.parameter_count",
                 )
             )
+
+        if "uses_external_api" not in model:
+            issues.append(
+                GuardIssue(
+                    "missing_model_field",
+                    "model must include uses_external_api",
+                    f"{path}.uses_external_api",
+                )
+            )
+        else:
+            uses_external_api = model.get("uses_external_api")
+            if not isinstance(uses_external_api, bool):
+                issues.append(
+                    GuardIssue(
+                        "invalid_model_field",
+                        "uses_external_api must be a boolean",
+                        f"{path}.uses_external_api",
+                    )
+                )
+            elif uses_external_api:
+                issues.append(
+                    GuardIssue(
+                        "model_external_api_declared",
+                        "registered model declares external API usage",
+                        f"{path}.uses_external_api",
+                    )
+                )
 
         local_path = model.get("local_path")
         if isinstance(local_path, str) and local_path:

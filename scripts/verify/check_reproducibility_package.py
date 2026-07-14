@@ -75,8 +75,13 @@ def _run_rehearsal() -> list[dict[str, object]]:
 
 
 def _run_command(command: Sequence[str]) -> dict[str, object]:
+    resolved_command = (
+        (sys.executable, *command[1:])
+        if command and command[0] == "python"
+        else tuple(command)
+    )
     result = subprocess.run(
-        command,
+        resolved_command,
         cwd=PROJECT_ROOT,
         check=False,
         capture_output=True,
@@ -84,6 +89,7 @@ def _run_command(command: Sequence[str]) -> dict[str, object]:
     )
     return {
         "command": " ".join(command),
+        "interpreter": resolved_command[0],
         "returncode": result.returncode,
         "stdout_tail": result.stdout[-600:],
         "stderr_tail": result.stderr[-600:],

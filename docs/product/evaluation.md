@@ -58,6 +58,41 @@ End-to-end:
 - output package validation
 - latency per note as a secondary operational signal
 
+Neural NER changes additionally require a same-record dev ablation covering
+`rule`, strict `neural`, and `rule_neural_hybrid`. Each arm must report the
+official simulator `text_score` as well as extraction F1, boundary errors,
+normalized high-risk type-confusion rates, and false-positive rate by type.
+If neural scores below rule, record that finding and keep rule or hybrid as the
+shipped component instead of force-adopting the neural checkpoint.
+
+## Recorded US-013 Dev Ablation
+
+Two training-length arms used the same `seed`+`silver` inputs, deterministic
+seed, and learning rate `5e-5`. Run A (8 epochs) decoded all `O` and obtained
+neural `text_score=0.0`. Run B (24 epochs) obtained neural
+`text_score=0.133333` and was retained as the final neural checkpoint. No
+official `input.zip` text or prediction was used to select between the runs.
+
+The retained checkpoint was then compared with the unchanged US-005 rule
+extractor and their explicit hybrid on the same internal dev split:
+
+| Mode | Official simulator `text_score` | Decision |
+| --- | ---: | --- |
+| `rule` | 1.000000 | selected shipped extraction path |
+| `neural` | 0.133333 | retained for ablation; underperformed rule |
+| `rule_neural_hybrid` | 0.818182 | retained as an optional local mode |
+
+The result follows the non-force-adoption rule: strict neural was not selected,
+and hybrid was not promoted because it remained below rule. The dev slice is
+small and synthetic, so this comparison is implementation evidence rather than
+an estimate of official competition quality.
+
+Separately, strict neural CUDA inference processed the 100 unlabeled files in
+repo-local `input.zip` with 100 successes, 0 failures, crash rate `0`, and a
+validated temporary output package. This was a format/crash audit only; no
+official input was labeled, scored, or used for training/tuning. This recorded
+evidence does not by itself claim completion of the full verification bundle.
+
 ## Schedule Safety Floors
 
 These floors are sanity checks, not final quality targets. Do not optimize
