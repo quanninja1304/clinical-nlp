@@ -158,6 +158,14 @@ def test_default_leakage_guard_allows_public_zip_audit_only():
     assert report.references_checked > 0
 
 
+def test_default_leakage_guard_llm_adapter_scope_is_clean():
+    report = check_test_set_leakage(DATA_ROOT, scope="llm_adapter")
+
+    assert report.passed
+    assert report.official_references == 1
+    assert report.references_checked > 0
+
+
 def test_leakage_guard_fails_seed_official_test_path(tmp_path):
     _write_manifest(
         tmp_path,

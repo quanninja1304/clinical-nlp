@@ -22,7 +22,8 @@
     "icd10_terms": "data/terminology/minimal/icd10_terms.tsv",
     "rxnorm_terms": "data/terminology/minimal/rxnorm_terms.tsv",
     "aliases": "data/terminology/minimal/aliases.tsv",
-    "cross_encoder_training_config": "data/training/configs/cross_encoder_training.json"
+    "cross_encoder_training_config": "data/training/configs/cross_encoder_training.json",
+    "llm_adapter_evaluation_config": "data/training/configs/llm_adapter_evaluation.json"
   },
   "model": {
     "registry": "configs/runtime_constraints.json",
@@ -118,8 +119,89 @@
         "normal_inference_network_required": false,
         "pool_method": "combined",
         "weight_provisioning": "fine-tune locally from the pinned US-015 base; generated checkpoint, tokenizer copy, training report, and caches are excluded from Git"
+      },
+      {
+        "role": "llm_assertion_fallback_small",
+        "name": "us014-qwen3-4b-instruct-2507",
+        "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+        "license": "Apache-2.0",
+        "source": "Pinned public Qwen3-4B-Instruct-2507 checkpoint loaded from local files for non-thinking assertion fallback and rerank evaluation",
+        "source_url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+        "local_path": "models/us014-self-hosted-llm",
+        "metadata_path": "models/us014-self-hosted-llm/manifest.json",
+        "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+        "parameter_count": 4022468096,
+        "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+        "non_thinking_mode": "native_non_thinking_only",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "normal_inference_network_required": false,
+        "weight_provisioning": "download the pinned public revision once; base weights, tokenizer files, caches, and generated runtime reports are excluded from Git"
+      },
+      {
+        "role": "llm_quality_ceiling",
+        "name": "us014-qwen3-8b-quality-ceiling",
+        "model_name": "Qwen/Qwen3-8B",
+        "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+        "license": "Apache-2.0",
+        "source": "Pinned public Qwen3-8B checkpoint loaded from local files with thinking disabled; quality-ceiling benchmark only",
+        "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+        "local_path": "models/us014-self-hosted-llm",
+        "metadata_path": "models/us014-self-hosted-llm/manifest.json",
+        "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-8b",
+        "parameter_count": 8190735360,
+        "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+        "non_thinking_mode": "chat_template_enable_thinking_false_required",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "normal_inference_network_required": false,
+        "weight_provisioning": "download the pinned public revision once for the ceiling run; base weights, tokenizer files, caches, and generated runtime reports are excluded from Git"
       }
     ],
+    "assertion_prediction": {
+      "active_mode": "rule",
+      "supported_modes": [
+        "rule",
+        "llm",
+        "gated_llm"
+      ],
+      "implementation": "clinical_nlp.assertions.rule_based",
+      "llm_fallback_implementation": "clinical_nlp.assertions.fallback",
+      "llm_adapter_implementation": "clinical_nlp.llm.adapter",
+      "small_model": "us014-qwen3-4b-instruct-2507",
+      "quality_ceiling_model": "us014-qwen3-8b-quality-ceiling",
+      "one_request_per_document": true,
+      "initial_confidence_threshold": 0.8,
+      "final_threshold_owner": "US-016",
+      "strict_json_required": true,
+      "exact_batch_id_integrity_required": true,
+      "invalid_response_action": "atomic_rule_baseline_fallback",
+      "benchmark_decision": {
+        "metric": "official score simulator assertions_score",
+        "primary_split": "dev",
+        "scores": {
+          "rule": 1.0,
+          "qwen3_4b_llm": 0.9444444444444444,
+          "qwen3_4b_gated_llm": 1.0,
+          "qwen3_8b_llm": 0.9444444444444444,
+          "qwen3_8b_gated_llm": 1.0
+        },
+        "seed_plus_dev_small_model": {
+          "rule": 1.0,
+          "llm": 0.9615384615384616,
+          "gated_llm": 1.0,
+          "gated_fallback_invocation_rate": 0.14285714285714285
+        },
+        "selected_mode": "rule",
+        "retained_llm": "us014-qwen3-4b-instruct-2507",
+        "retained_llm_role": "confidence_gated_lab_ablation_only",
+        "quality_ceiling_selected": false,
+        "selection_reason": "Rule is perfect on the current fixture; 4B and 8B pure quality tied, while 4B loaded faster and used approximately half the peak VRAM."
+      }
+    },
     "candidate_linking": {
       "active_mode": "alias",
       "supported_modes": [
@@ -130,6 +212,9 @@
       ],
       "implementation": "clinical_nlp.linking.candidate_set",
       "reranker_implementation": "clinical_nlp.linking.cross_encoder",
+      "llm_reranker_implementation": "clinical_nlp.llm.reranking",
+      "llm_reranker_model": "us014-qwen3-4b-instruct-2507",
+      "llm_reranker_role": "fixed_pool_benchmark_only",
       "active_reranker": "none",
       "cross_encoder_pool_method": "combined",
       "cross_encoder_training": "scripts/train_cross_encoder.py",
@@ -178,7 +263,11 @@
             "icd10": 0.6666666666666666,
             "rxnorm": 0.3333333333333333
           },
-          "llm": null,
+          "llm": {
+            "overall": 1.0,
+            "icd10": 1.0,
+            "rxnorm": 1.0
+          },
           "ensemble": null
         },
         "ranking": {
@@ -197,12 +286,30 @@
             "ndcg_at_5": 1.0
           }
         },
+        "llm_ranking": {
+          "icd10": {
+            "recall_at_1": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "rxnorm": {
+            "recall_at_1": 1.0,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          }
+        },
+        "shared_pool_fingerprint_sha256": "6b8aade50d9733ca61ff771c2234ff52b5dacf8233695924180993b506fc697e",
         "selected_by_terminology": {
           "icd10": "alias",
           "rxnorm": "alias"
         },
-        "selection_reason": "cross-encoder underperformed alias for both ICD-10 and RxNorm; retain alias as production default and cross-encoder as a local ablation",
-        "llm_comparison_status": "blocked_pending_US-014"
+        "selection_reason": "The 4B LLM improved over the cross-encoder but only tied alias at materially higher latency and VRAM; retain alias as production default and both neural rerankers as local ablations.",
+        "llm_comparison_status": "verified",
+        "ensemble_status": "not_selected_no_post_hoc_dev_ensemble"
       }
     },
     "normal_inference_network_required": false
@@ -229,6 +336,13 @@
     "eval_llm_vs_cross_encoder": "python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
     "calibrate_cross_encoder": "python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda",
     "benchmark_cross_encoder": "python scripts/verify/benchmark_cross_encoder.py --device cuda",
+    "eval_assertions_rule": "python scripts/verify/eval_assertions.py --method rule",
+    "eval_assertions_llm": "python scripts/verify/eval_assertions.py --method llm",
+    "eval_assertions_gated_llm": "python scripts/verify/eval_assertions.py --method gated_llm",
+    "eval_llm_adapter_benchmark": "python scripts/verify/eval_llm_adapter_benchmark.py",
+    "measure_llm_pipeline_coresidency": "python scripts/verify/measure_pipeline_coresidency_vram.py",
+    "check_llm_leakage": "python scripts/verify/check_test_set_leakage.py --scope llm_adapter",
+    "check_us014": "python scripts/verify/check_us014.py --device cuda",
     "check_us017": "python scripts/verify/check_us017.py --device cuda",
     "calibrate_embedding_thresholds": "python scripts/verify/calibrate_embedding_thresholds.py",
     "check_candidate_leakage": "python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
@@ -246,7 +360,8 @@
     "The registered neural checkpoint has 134,742,539 measured parameters.",
     "The registered multilingual embedding model has 117,653,760 measured parameters; its weights and generated exact-cosine indexes are excluded from Git.",
     "The US-017 sequence-pair classifier has 117,654,145 measured parameters; its generated checkpoint and tokenizer copy are excluded from Git.",
-    "US-014 is still planned, so the required LLM-vs-cross-encoder command reports a controlled dependency blocker and no LLM or ensemble metrics.",
+    "US-014 registers a 4,022,468,096-parameter non-thinking fallback candidate and an 8,190,735,360-parameter non-thinking quality ceiling; both public checkpoints, tokenizer assets, and caches are excluded from Git.",
+    "US-014 executed both LLM sizes, strict assertion/reranking evaluations, and selected-4B full-pipeline co-residency; rule assertions and alias candidate linking remain active defaults because neither LLM arm improved the perfect current baselines.",
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
     "No external APIs or normal-inference network calls."
@@ -255,6 +370,14 @@
     "training": "RTX 3090-class GPU with 24GB VRAM",
     "embedding_index_build": "RTX 3090-class GPU with 24GB VRAM; deterministic CPU query is supported after build",
     "cross_encoder_training": "RTX 3090-class GPU with 24GB VRAM; local CPU inference remains supported",
+    "llm_evaluation": "RTX 3090-class GPU with 24GB VRAM; 4B is the small fallback candidate and 8B is a quality-ceiling benchmark only",
+    "llm_coresidency": "US-013 NER, US-015 embedding, US-017 cross-encoder, and US-014 4B LLM executed together with 9544828416 bytes peak Torch allocation, 10102 MiB sampled nvidia-smi peak, and zero OOM",
+    "llm_measured": {
+      "small_load_latency_ms": 72564.0,
+      "small_peak_vram_bytes": 8114024448,
+      "ceiling_load_latency_ms": 198944.0,
+      "ceiling_peak_vram_bytes": 16459015168
+    },
     "normal_inference": "Selected rule mode is CPU-only; neural and hybrid ablations use an RTX 3090-class GPU",
     "gpu_required_for_neural": true,
     "verified_gpu": "NVIDIA GeForce RTX 3090 Ti with 24564 MiB",

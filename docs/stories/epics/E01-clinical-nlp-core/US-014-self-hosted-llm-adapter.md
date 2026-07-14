@@ -1,6 +1,6 @@
 # US-014 Self-Hosted LLM Fallback Adapter (Lab-Only)
 
-Status: planned
+Status: implemented
 
 ## Product Contract
 
@@ -155,6 +155,53 @@ entities/second, peak VRAM, and batch size headroom.
   clears-the-bar framing above, not against which model scored highest in
   isolation.
 
+## Implemented Runtime Contract
+
+The shared adapter and its assertion/reranking consumers are implemented with
+strictly local Transformers loading. Following the recorded benchmarks, the
+active production paths remain the existing rule assertion predictor and alias
+candidate linker:
+
+| Role | Model | Pinned revision | Parameters | Runtime path |
+|---|---|---|---:|---|
+| Small fallback candidate | `Qwen/Qwen3-4B-Instruct-2507` | `cdbee75f17c01a7cc42f958dc650907174af0554` | 4,022,468,096 | `models/us014-self-hosted-llm/qwen3-4b-instruct-2507` |
+| Quality ceiling only | `Qwen/Qwen3-8B` | `b968826d9c46dd6066d109eabc6255188de91218` | 8,190,735,360 | `models/us014-self-hosted-llm/qwen3-8b` |
+
+Both models are Apache-2.0, public, ungated, below 9B, and registered with
+`uses_external_api=false`. The 4B Instruct-2507 checkpoint is natively
+non-thinking. The 8B chat template is always called with
+`enable_thinking=False` and is never selected merely because it fits the
+parameter ceiling.
+
+The assertion integration supports `rule`, strict `llm`, and `gated_llm`.
+Eligible low-confidence entities are sent in one document-level request. A
+response is accepted only if it is one strict JSON object whose entity IDs
+exactly equal the requested IDs and whose three flag values are booleans.
+Missing artifacts, generation errors, invalid JSON, invalid schema, and ID
+mismatches discard the whole document response and preserve the rule result.
+
+The optional reranking integration receives only the fixed combined US-015
+pool and exposes opaque entity/candidate IDs to the model. A valid response
+must rank every supplied candidate exactly once and cannot introduce a code.
+This is a benchmark arm only; alias remains the active candidate-linking mode.
+
+## Artifact And License Policy
+
+Exact acquisition commands, license obligations, and local path conventions
+are recorded in `models/us014-self-hosted-llm/README.md` and `manifest.json`.
+Network access is permitted only for one-time public weight provisioning.
+Normal inference uses the local path with `local_files_only=True` and no API
+credential. Base weights, quantized copies, adapters, tokenizer assets,
+Hugging Face/vLLM caches, and generated reports are ignored runtime artifacts
+and are not committed.
+
+Apache-2.0 permits use, modification, commercial use, and redistribution
+subject to its license/notice and modification-marking conditions. Both pinned
+repositories are public and ungated, so an organizer can independently
+provision the exact revisions without a token. If weights are redistributed
+outside this source repository, the applicable license, attribution, NOTICE,
+and modification notices must accompany them.
+
 ## Design Notes
 
 Keep this adapter's responsibility narrow: local model serving, strict output
@@ -170,19 +217,52 @@ confirmation step rather than the starting point.
 
 | Level | Command |
 |---|---|
-| Unit | `python -m pytest tests/test_llm_adapter.py` |
-| Unit | `python -m pytest tests/test_batch_id_integrity.py` |
-| Integration | `python scripts/verify/check_runtime_constraints.py` |
-| Integration | `python scripts/verify/eval_llm_adapter_benchmark.py` |
-| Integration | `python scripts/verify/measure_pipeline_coresidency_vram.py` |
+| Repository | `./.conda/bin/python -m pytest tests` |
+| Runtime | `./.conda/bin/python scripts/verify/check_runtime_constraints.py` |
+| Story bundle | `./.conda/bin/python scripts/verify/check_us014.py --device cuda` |
+| Assertion benchmark | `./.conda/bin/python scripts/verify/eval_llm_adapter_benchmark.py` |
+| Co-residency | `./.conda/bin/python scripts/verify/measure_pipeline_coresidency_vram.py` |
+| Rule assertion arm | `./.conda/bin/python scripts/verify/eval_assertions.py --method rule` |
+| LLM assertion arm | `./.conda/bin/python scripts/verify/eval_assertions.py --method llm` |
+| Gated assertion arm | `./.conda/bin/python scripts/verify/eval_assertions.py --method gated_llm` |
+| Reranking comparison | `./.conda/bin/python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder` |
+| Leakage | `./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope llm_adapter` |
+| Diff hygiene | `git diff --check` |
 
 ## Evidence
 
-Record: the three-way benchmark results (rule/encoder baseline, small LLM,
-Qwen3-8B-class ceiling) with per-label assertion metrics; batch id-integrity
-failure rate observed; LLM fallback invocation rate; full-pipeline peak VRAM
-measurement (not standalone); P50/P95 latency and documents/minute for the
-100-file scale; average generated token count confirming non-thinking mode is
-in effect; the license compliance checklist outcome; and the final model
-selection with explicit justification against the smallest-sufficient-model
-framing.
+The complete command ledger, per-label metrics, runtime counters, license
+checklist, and artifact exclusions are in
+`US-014-self-hosted-llm-adapter-evidence.json`.
+
+Dev assertion results were:
+
+| Arm | `assertions_score` | Eligible score | Exact match | Micro F1 | Invocation | P50/P95 ms | Peak VRAM bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| rule | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.000000 | 0 / 0 | 0 |
+| 4B LLM | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 | 371.688 / 3078.374 | 8,114,024,448 |
+| 4B gated | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 | 369.584 / 369.584 | 8,103,613,952 |
+| 8B LLM | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 | 607.682 / 1172.783 | 16,459,015,168 |
+| 8B gated | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 | 580.427 / 580.427 | 16,448,325,120 |
+
+Every LLM assertion response was strict JSON/schema valid and the observed
+batch-ID-integrity failure rate was zero. The final seed+dev 4B diagnostic
+scored `0.961538` in pure mode and `1.0` when gated; gating invoked the model
+for 1 of 7 eligible entities (`0.142857`), so this is not an always-LLM design.
+The 4B and 8B pure arms had identical quality, while 4B loaded faster and used
+approximately half the model VRAM. The 8B ceiling was therefore not adopted.
+
+The fixed-pool reranking comparison used immutable pool fingerprint
+`6b8aade50d9733ca61ff771c2234ff52b5dacf8233695924180993b506fc697e`.
+The 4B LLM reached `candidates_score=1.0`, versus `0.833333` for the
+cross-encoder, with strict opaque-ID/schema validity. It only tied alias `1.0`
+while running much slower: the final repository-level rerun measured LLM
+P50/P95 `1007.086/1285.207` ms versus `57.990/103.565` ms for the
+cross-encoder. Alias remains selected for ICD-10
+and RxNorm; no post-hoc ensemble was claimed.
+
+The real RTX 3090 Ti co-residency run loaded and executed US-013 NER, US-015
+embedding, US-017 cross-encoder, and the selected 4B LLM together. Peak Torch
+allocation was 9,544,828,416 bytes, sampled `nvidia-smi` peak was 10,102 MiB,
+and no OOM occurred. `input.zip` and public labels were excluded from every
+scored benchmark, threshold, prompt, model, and production-path decision.

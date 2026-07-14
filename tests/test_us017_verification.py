@@ -29,7 +29,7 @@ def test_strict_cross_encoder_eval_rejects_alias_fallback_flag(capsys):
     assert payload["error"]["code"] == "cross_encoder_alias_fallback_forbidden"
 
 
-def test_llm_comparison_reports_controlled_us014_blocker_without_metrics(
+def test_llm_comparison_reports_controlled_missing_cross_checkpoint(
     tmp_path,
     capsys,
 ):
@@ -42,19 +42,31 @@ def test_llm_comparison_reports_controlled_us014_blocker_without_metrics(
         ]
     )
     captured = capsys.readouterr()
-    payload = json.loads(captured.out)
+    payload = json.loads(captured.err)
 
     assert returncode == 2
-    assert captured.err == ""
-    assert payload["status"] == "blocked"
-    assert payload["comparison_completed"] is False
-    assert payload["blocker"]["code"] == "us014_llm_rerank_unavailable"
-    assert payload["llm"] == {
-        "available": False,
-        "metrics": None,
-        "substitute_model_used": False,
-    }
-    assert payload["ensemble"]["metrics"] is None
+    assert captured.out == ""
+    assert payload["status"] == "error"
+    assert payload["requested_method"] == "llm_vs_cross_encoder"
+    assert payload["error"]["code"] == "llm_cross_encoder_comparison_failed"
+    assert "cross-encoder checkpoint" in payload["error"]["message"]
+
+
+def test_llm_comparison_missing_us014_model_has_narrow_optional_code(tmp_path):
+    try:
+        eval_module._run_llm_cross_encoder_comparison(
+            args=SimpleNamespace(llm_model_path=str(tmp_path / "missing-llm")),
+            records=(),
+            base_entities_by_id={},
+            pool_linker=SimpleNamespace(),
+            terminology_indexes={},
+            splits=("dev",),
+        )
+    except eval_module.EvaluationSetupError as error:
+        assert error.code == "us014_llm_artifact_missing"
+        assert "local US-014 LLM directory does not exist" in str(error)
+    else:
+        raise AssertionError("missing US-014 model must fail before either reranker")
 
 
 def test_cross_encoder_eval_marks_real_arm_exercised_with_shared_pool(
@@ -121,22 +133,89 @@ def test_cross_encoder_eval_marks_real_arm_exercised_with_shared_pool(
     assert report["cross_encoder_runtime"]["pool_method"] == "combined"
 
 
-def test_check_us017_accepts_only_exact_controlled_blocker(monkeypatch, capsys):
+def test_check_us017_accepts_completed_us014_comparison(monkeypatch, capsys):
     payload = {
-        "status": "blocked",
-        "comparison_completed": False,
-        "blocker": {"code": "us014_llm_rerank_unavailable"},
-        "llm": {"metrics": None, "substitute_model_used": False},
+        "status": "completed",
+        "comparison_completed": True,
+        "acceptance": {"passed": True},
     }
     completed = SimpleNamespace(
-        returncode=2,
+        returncode=0,
         stdout=json.dumps(payload),
         stderr="",
     )
     monkeypatch.setattr(check_us017.subprocess, "run", lambda *args, **kwargs: completed)
 
-    assert check_us017._verify_expected_us014_blocker(("python", "fake.py")) == 0
-    assert "no LLM metrics were fabricated" in capsys.readouterr().out
+    assert (
+        check_us017._verify_us014_comparison_or_optional_unavailable(
+            ("python", "fake.py")
+        )
+        == 0
+    )
+    assert "comparison completed" in capsys.readouterr().out
+
+
+def test_check_us017_accepts_only_exact_missing_us014_artifact(monkeypatch, capsys):
+    controlled_missing = SimpleNamespace(
+        returncode=2,
+        stdout="",
+        stderr=json.dumps(
+            {
+                "status": "error",
+                "requested_method": "llm_vs_cross_encoder",
+                "error": {
+                    "code": "us014_llm_artifact_missing",
+                    "message": "local US-014 LLM directory does not exist",
+                },
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        check_us017.subprocess,
+        "run",
+        lambda *args, **kwargs: controlled_missing,
+    )
+
+    assert (
+        check_us017._verify_us014_comparison_or_optional_unavailable(
+            ("python", "fake.py")
+        )
+        == 0
+    )
+    assert "controlled missing-model error" in capsys.readouterr().out
+
+
+def test_check_us017_does_not_mask_generic_comparison_logic_error(
+    monkeypatch,
+    capsys,
+):
+    logic_error = SimpleNamespace(
+        returncode=2,
+        stdout=json.dumps(
+            {
+                "status": "error",
+                "requested_method": "llm_vs_cross_encoder",
+                "error": {
+                    "code": "llm_cross_encoder_comparison_failed",
+                    "message": "AssertionError: fixed pool mutated",
+                },
+            }
+        ),
+        stderr="",
+    )
+    monkeypatch.setattr(
+        check_us017.subprocess,
+        "run",
+        lambda *args, **kwargs: logic_error,
+    )
+
+    assert (
+        check_us017._verify_us014_comparison_or_optional_unavailable(
+            ("python", "fake.py")
+        )
+        == 1
+    )
+    assert "neither completed nor failed" in capsys.readouterr().err
 
 
 def _gold_pools(records):

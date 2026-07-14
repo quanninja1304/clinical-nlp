@@ -311,6 +311,60 @@ def test_batch_cli_accepts_optional_cross_encoder_runtime_arguments(tmp_path, ca
     assert report["fallback"]["used"] is True
 
 
+def test_gated_llm_batch_mode_falls_back_to_rule_when_local_model_is_missing(
+    tmp_path,
+):
+    raw_text = "Chẩn đoán phân biệt viêm phổi."
+    pipeline = build_default_pipeline(
+        assertion_method="gated_llm",
+        llm_model_path=tmp_path / "missing-llm",
+        llm_device="cpu",
+    )
+
+    payload = pipeline.predict(raw_text)
+    report = pipeline.assertion_prediction_report()
+
+    assert payload[0]["text"] == "viêm phổi"
+    assert payload[0]["assertions"] == []
+    assert report["requested_method"] == "gated_llm"
+    assert report["effective_method"] == "rule_fallback"
+    assert report["generation_failures"] == 1
+    assert report["fallback_documents"] == 1
+
+
+def test_reused_pipeline_resets_assertion_report_for_each_batch(tmp_path):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    input_path = input_dir / "1.txt"
+    input_path.write_text("Chẩn đoán phân biệt viêm phổi.", encoding="utf-8")
+    pipeline = build_default_pipeline(
+        assertion_method="gated_llm",
+        llm_model_path=tmp_path / "missing-llm",
+        llm_device="cpu",
+    )
+
+    first = run_batch_inference(
+        input_dir,
+        output_dir=tmp_path / "first-output",
+        zip_path=tmp_path / "first.zip",
+        pipeline=pipeline,
+    ).to_dict()["assertion_prediction"]
+    input_path.write_text("", encoding="utf-8")
+    second = run_batch_inference(
+        input_dir,
+        output_dir=tmp_path / "second-output",
+        zip_path=tmp_path / "second.zip",
+        pipeline=pipeline,
+    ).to_dict()["assertion_prediction"]
+
+    assert first["documents_seen"] == 1
+    assert first["generation_failures"] == 1
+    assert second["documents_seen"] == 1
+    assert second["eligible_entities"] == 0
+    assert second["generation_failures"] == 0
+    assert second["fallback_documents"] == 0
+
+
 def test_batch_preserves_crlf_in_original_raw_character_offsets(tmp_path):
     input_dir = tmp_path / "input"
     output_dir = tmp_path / "output"

@@ -101,11 +101,23 @@ def _collect_references(
 ) -> list[_Reference]:
     references: list[_Reference] = []
 
-    if scope in {"all", "data", "training", "candidate_linking"}:
+    if scope in {
+        "all",
+        "data",
+        "training",
+        "candidate_linking",
+        "llm_adapter",
+    }:
         references.extend(_split_references(root_path, manifest))
         references.extend(_manual_annotation_references(manifest))
 
-    if scope in {"all", "training", "tuning", "candidate_linking"}:
+    if scope in {
+        "all",
+        "training",
+        "tuning",
+        "candidate_linking",
+        "llm_adapter",
+    }:
         references.extend(_config_references(root_path, manifest, scope=scope))
 
     return references

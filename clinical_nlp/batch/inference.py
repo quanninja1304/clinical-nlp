@@ -9,7 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
 
-from clinical_nlp.assertions import RuleBasedAssertionPredictor
+from clinical_nlp.assertions import (
+    RULE_ASSERTION_METHOD,
+    RuleBasedAssertionPredictor,
+    build_assertion_predictor,
+)
 from clinical_nlp.extraction import (
     build_default_extractor,
     build_hybrid_extractor,
@@ -28,6 +32,7 @@ from clinical_nlp.linking import (
     LocalCrossEncoderScorer,
     TransformerTextEncoder,
 )
+from clinical_nlp.llm import DEFAULT_SMALL_LLM_PATH, LocalTransformersLLM
 from clinical_nlp.terminology import build_default_terminology_indexes
 from clinical_nlp.validation.official_schema import (
     ValidationError,
@@ -58,6 +63,15 @@ class CandidateLinker(Protocol):
         """Describe the requested/effective candidate-linking arm."""
 
 
+class AssertionPredictor(Protocol):
+    def predict(
+        self,
+        text: str,
+        entities: Sequence[Mapping[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Return assertion-labelled copies of the extracted entities."""
+
+
 @dataclass(frozen=True)
 class FileRunResult:
     input_path: str
@@ -80,6 +94,7 @@ class BatchRunReport:
     log_path: str | None
     files: tuple[FileRunResult, ...]
     candidate_linking: Mapping[str, Any] | None = None
+    assertion_prediction: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload = {
@@ -96,6 +111,8 @@ class BatchRunReport:
         }
         if self.candidate_linking is not None:
             payload["candidate_linking"] = dict(self.candidate_linking)
+        if self.assertion_prediction is not None:
+            payload["assertion_prediction"] = dict(self.assertion_prediction)
         return payload
 
 
@@ -105,7 +122,7 @@ class BatchInferencePipeline:
     def __init__(
         self,
         extractor: EntityExtractor,
-        assertion_predictor: RuleBasedAssertionPredictor,
+        assertion_predictor: AssertionPredictor,
         linker: CandidateLinker,
     ):
         self.extractor = extractor
@@ -124,6 +141,25 @@ class BatchInferencePipeline:
 
         return self.linker.status_report()
 
+    def assertion_prediction_report(self) -> dict[str, Any]:
+        """Expose the requested/effective assertion arm and fallback counters."""
+
+        reporter = getattr(self.assertion_predictor, "status_report", None)
+        if callable(reporter):
+            return reporter()
+        return {
+            "requested_method": RULE_ASSERTION_METHOD,
+            "effective_method": RULE_ASSERTION_METHOD,
+            "llm_calls": 0,
+        }
+
+    def reset_run_reports(self) -> None:
+        """Reset stateful component counters before one batch run."""
+
+        reset_assertions = getattr(self.assertion_predictor, "reset_report", None)
+        if callable(reset_assertions):
+            reset_assertions()
+
 
 def build_default_pipeline(
     *,
@@ -133,6 +169,13 @@ def build_default_pipeline(
     model_path: str | Path = "models/us013-neural-ner/checkpoint-final",
     device: str | None = None,
     confidence_threshold: float = 0.0,
+    assertion_method: str = RULE_ASSERTION_METHOD,
+    llm_model_path: str | Path = DEFAULT_SMALL_LLM_PATH,
+    llm_model_name: str | None = None,
+    llm_device: str = "cuda",
+    assertion_confidence_threshold: float = 0.8,
+    llm_max_input_tokens: int = 4096,
+    llm_max_new_tokens: int = 256,
     candidate_method: str = ALIAS_METHOD,
     embedding_model_path: str | Path = DEFAULT_EMBEDDING_MODEL_PATH,
     embedding_index_dir: str | Path = DEFAULT_EMBEDDING_INDEX_DIR,
@@ -213,9 +256,26 @@ def build_default_pipeline(
             embedding_encoder=embedding_encoder,
         )
 
+    assertion_generator = None
+    if assertion_method != RULE_ASSERTION_METHOD:
+        assertion_generator = LocalTransformersLLM(
+            llm_model_path,
+            model_name=llm_model_name,
+            device=llm_device,
+            max_input_tokens=llm_max_input_tokens,
+            max_new_tokens=llm_max_new_tokens,
+        )
+
     return BatchInferencePipeline(
         extractor=extractor,
-        assertion_predictor=RuleBasedAssertionPredictor(),
+        assertion_predictor=build_assertion_predictor(
+            assertion_method,
+            generator=assertion_generator,
+            baseline=RuleBasedAssertionPredictor(),
+            confidence_threshold=assertion_confidence_threshold,
+            max_new_tokens=llm_max_new_tokens,
+            fallback_on_error=True,
+        ),
         linker=linker,
     )
 
@@ -238,6 +298,9 @@ def run_batch_inference(
     zip_file = Path(zip_path)
     log_file = Path(log_path) if log_path is not None else None
     model = pipeline or build_default_pipeline()
+    reset_reports = getattr(model, "reset_run_reports", None)
+    if callable(reset_reports):
+        reset_reports()
 
     if clean_output and output_root.exists():
         shutil.rmtree(output_root)
@@ -271,6 +334,12 @@ def run_batch_inference(
         if callable(candidate_linking_reporter)
         else None
     )
+    assertion_reporter = getattr(model, "assertion_prediction_report", None)
+    assertion_prediction = (
+        assertion_reporter()
+        if callable(assertion_reporter)
+        else None
+    )
     return BatchRunReport(
         input_dir=str(input_root),
         output_dir=str(output_root),
@@ -283,6 +352,7 @@ def run_batch_inference(
         log_path=str(log_file) if log_file is not None else None,
         files=tuple(results),
         candidate_linking=candidate_linking,
+        assertion_prediction=assertion_prediction,
     )
 
 

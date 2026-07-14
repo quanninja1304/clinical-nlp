@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         "--cross-encoder-model-path",
         args.cross_encoder_model_path,
     )
-    return _verify_expected_us014_blocker(comparison_command)
+    return _verify_us014_comparison_or_optional_unavailable(comparison_command)
 
 
 def _run(command: Sequence[str]) -> int:
@@ -170,8 +170,10 @@ def _run(command: Sequence[str]) -> int:
     return completed.returncode
 
 
-def _verify_expected_us014_blocker(command: Sequence[str]) -> int:
-    print(f"Running expected dependency check: {' '.join(command)}", flush=True)
+def _verify_us014_comparison_or_optional_unavailable(
+    command: Sequence[str],
+) -> int:
+    print(f"Running optional US-014 comparison: {' '.join(command)}", flush=True)
     completed = subprocess.run(
         command,
         cwd=PROJECT_ROOT,
@@ -180,32 +182,40 @@ def _verify_expected_us014_blocker(command: Sequence[str]) -> int:
         text=True,
     )
     try:
-        payload = json.loads(completed.stdout)
+        payload = json.loads(completed.stdout or completed.stderr)
     except json.JSONDecodeError:
         print(completed.stdout, end="")
         print(completed.stderr, end="", file=sys.stderr)
         print("US-014 blocker command did not emit JSON", file=sys.stderr)
         return 1
     print(json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True))
-    expected = (
-        completed.returncode == 2
-        and payload.get("status") == "blocked"
-        and payload.get("comparison_completed") is False
-        and payload.get("blocker", {}).get("code")
-        == "us014_llm_rerank_unavailable"
-        and payload.get("llm", {}).get("metrics") is None
-        and payload.get("llm", {}).get("substitute_model_used") is False
+    completed_comparison = (
+        completed.returncode == 0
+        and payload.get("status") == "completed"
+        and payload.get("comparison_completed") is True
+        and payload.get("acceptance", {}).get("passed") is True
     )
-    if not expected:
+    optional_unavailable = (
+        completed.returncode == 2
+        and payload.get("status") == "error"
+        and payload.get("requested_method") == "llm_vs_cross_encoder"
+        and payload.get("error", {}).get("code")
+        == "us014_llm_artifact_missing"
+    )
+    if not (completed_comparison or optional_unavailable):
         print(
-            "US-014 comparison did not return the registered controlled blocker",
+            "US-014 comparison neither completed nor failed as a controlled optional dependency",
             file=sys.stderr,
         )
         return 1
-    print(
-        "US-014 comparison is explicitly blocked; no LLM metrics were fabricated.",
-        flush=True,
-    )
+    if completed_comparison:
+        print("US-014 LLM/cross-encoder comparison completed.", flush=True)
+    else:
+        print(
+            "US-014 runtime artifacts are optional for isolated US-017 verification; "
+            "the comparison reported the controlled missing-model error.",
+            flush=True,
+        )
     return 0
 
 

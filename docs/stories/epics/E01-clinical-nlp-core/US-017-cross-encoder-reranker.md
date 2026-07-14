@@ -123,8 +123,11 @@ path: the cross-encoder scored `0.666667` vs alias `1.0` for ICD-10 and
 `0.333333` vs alias `1.0` for RxNorm. The cross-encoder remains available as a
 self-hosted lab ablation.
 
-US-014 is still `planned` and has no runnable LLM reranker. The required
-`llm_vs_cross_encoder` command therefore returns controlled exit code `2` with
-`us014_llm_rerank_unavailable`, null LLM/ensemble metrics, and no substitute
-model. This dependency blocker is recorded rather than represented as a
-completed comparison.
+At the time US-017 was completed, US-014 was still planned; the historical
+US-017 evidence therefore records the then-correct controlled dependency
+blocker. US-014 now provides a runnable local fixed-pool LLM reranker. The same
+`llm_vs_cross_encoder` command performs the real comparison when its ignored
+local model artifacts are provisioned, while isolated US-017 verification
+still accepts a controlled setup error when that optional US-014 checkpoint is
+absent. Current comparison metrics and the production decision are recorded in
+the US-014 evidence rather than rewriting the historical US-017 run.

@@ -53,7 +53,7 @@ def test_default_runtime_registry_passes():
     report = evaluate_runtime_constraints(env={})
 
     assert report.passed is True
-    assert report.models_checked == 4
+    assert report.models_checked == 6
     assert report.stages_checked == 4
     assert report.scanned_files >= 1
 
@@ -102,6 +102,53 @@ def test_default_registry_registers_us017_as_local_lab_only_reranker():
     assert candidate_stage["active_reranker"] == "none"
     assert "cross_encoder" in candidate_stage["supported_modes"]
     assert candidate_stage["cross_encoder_pool_method"] == "combined"
+
+
+def test_default_registry_registers_us014_local_models_and_keeps_rule_active():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        config = json.load(handle)
+
+    models = {model["name"]: model for model in config["models"]}
+    small = models["us014-qwen3-4b-instruct-2507"]
+    ceiling = models["us014-qwen3-8b-quality-ceiling"]
+    assert small["model_name"] == "Qwen/Qwen3-4B-Instruct-2507"
+    assert small["parameter_count"] == 4022468096
+    assert small["non_thinking_mode"] == "native_non_thinking_only"
+    assert ceiling["model_name"] == "Qwen/Qwen3-8B"
+    assert ceiling["parameter_count"] == 8190735360
+    assert ceiling["non_thinking_mode"] == (
+        "chat_template_enable_thinking_false_required"
+    )
+    for model in (small, ceiling):
+        assert model["parameter_count"] <= 9_000_000_000
+        assert model["license"] == "Apache-2.0"
+        assert model["uses_external_api"] is False
+        assert model["local_path"] == "models/us014-self-hosted-llm"
+
+    assertion_stage = next(
+        stage
+        for stage in config["pipeline_stages"]
+        if stage["name"] == "assertion_prediction"
+    )
+    assert assertion_stage["active_mode"] == "rule"
+    assert assertion_stage["implementation"] == "clinical_nlp.assertions.rule_based"
+    assert set(assertion_stage["supported_modes"]) == {
+        "rule",
+        "llm",
+        "gated_llm",
+    }
+    assert assertion_stage["invalid_response_action"] == (
+        "atomic_rule_baseline_fallback"
+    )
+
+    candidate_stage = next(
+        stage
+        for stage in config["pipeline_stages"]
+        if stage["name"] == "candidate_linking"
+    )
+    assert candidate_stage["active_mode"] == "alias"
+    assert candidate_stage["active_reranker"] == "none"
+    assert candidate_stage["llm_reranker_role"] == "fixed_pool_benchmark_only"
 
 
 def test_credential_scan_includes_required_api_names():

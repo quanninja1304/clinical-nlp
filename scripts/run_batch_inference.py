@@ -13,6 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from clinical_nlp.batch import build_default_pipeline, run_batch_inference  # noqa: E402
+from clinical_nlp.assertions import SUPPORTED_ASSERTION_METHODS  # noqa: E402
 from clinical_nlp.linking import (  # noqa: E402
     DEFAULT_CROSS_ENCODER_MODEL_PATH,
     SUPPORTED_CANDIDATE_METHODS,
@@ -67,6 +68,49 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=0.0,
         help="Minimum mean token probability for a decoded neural span.",
+    )
+    parser.add_argument(
+        "--assertion-method",
+        choices=SUPPORTED_ASSERTION_METHODS,
+        default="rule",
+        help=(
+            "Assertion arm. Rule remains the production default; llm and "
+            "gated_llm load a local-only US-014 checkpoint lazily."
+        ),
+    )
+    parser.add_argument(
+        "--llm-model-path",
+        default="models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+        help="Local-only causal-LM checkpoint used by US-014 assertion modes.",
+    )
+    parser.add_argument(
+        "--llm-model-name",
+        default="Qwen/Qwen3-4B-Instruct-2507",
+        help="Provenance name reported for the local US-014 checkpoint.",
+    )
+    parser.add_argument(
+        "--llm-device",
+        choices=("cpu", "cuda"),
+        default="cuda",
+        help="Device for the optional local US-014 generator.",
+    )
+    parser.add_argument(
+        "--assertion-confidence-threshold",
+        type=float,
+        default=0.8,
+        help="Initial heuristic gate; LLM is called below this confidence.",
+    )
+    parser.add_argument(
+        "--llm-max-input-tokens",
+        type=int,
+        default=4096,
+        help="Reject and rule-fallback instead of truncating longer prompts.",
+    )
+    parser.add_argument(
+        "--llm-max-new-tokens",
+        type=int,
+        default=256,
+        help="Maximum compact JSON tokens for one document call.",
     )
     parser.add_argument(
         "--candidate-method",
@@ -127,6 +171,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--cross-encoder-batch-size must be at least 1")
     if args.cross_encoder_max_length < 1:
         parser.error("--cross-encoder-max-length must be at least 1")
+    if not 0.0 <= args.assertion_confidence_threshold <= 1.0:
+        parser.error("--assertion-confidence-threshold must be within [0, 1]")
+    if args.llm_max_input_tokens < 1:
+        parser.error("--llm-max-input-tokens must be at least 1")
+    if args.llm_max_new_tokens < 1:
+        parser.error("--llm-max-new-tokens must be at least 1")
 
     if not args.skip_runtime_guard:
         guard_report = evaluate_runtime_constraints(
@@ -150,6 +200,13 @@ def main(argv: list[str] | None = None) -> int:
         model_path=args.model_path,
         device=None if args.device == "auto" else args.device,
         confidence_threshold=args.confidence_threshold,
+        assertion_method=args.assertion_method,
+        llm_model_path=args.llm_model_path,
+        llm_model_name=args.llm_model_name,
+        llm_device=args.llm_device,
+        assertion_confidence_threshold=args.assertion_confidence_threshold,
+        llm_max_input_tokens=args.llm_max_input_tokens,
+        llm_max_new_tokens=args.llm_max_new_tokens,
         candidate_method=args.candidate_method,
         embedding_model_path=args.embedding_model_path,
         embedding_index_dir=args.embedding_index_root,

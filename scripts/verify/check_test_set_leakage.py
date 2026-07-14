@@ -24,7 +24,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--scope",
-        choices=("all", "data", "training", "tuning", "candidate_linking"),
+        choices=(
+            "all",
+            "data",
+            "training",
+            "tuning",
+            "candidate_linking",
+            "llm_adapter",
+        ),
         default="all",
         help="Subset of manifests/configs to inspect.",
     )

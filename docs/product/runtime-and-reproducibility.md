@@ -79,6 +79,48 @@ inference requires no API credential or network connection. Alias remains the
 active candidate-linking mode because the neural reranker did not improve the
 internal dev score.
 
+US-014 registers two Apache-2.0 public Qwen checkpoints for local-only
+evaluation. `Qwen/Qwen3-4B-Instruct-2507` is pinned at revision
+`cdbee75f17c01a7cc42f958dc650907174af0554` with 4,022,468,096 parameters and
+is the small fallback candidate. `Qwen/Qwen3-8B` is pinned at revision
+`b968826d9c46dd6066d109eabc6255188de91218` with 8,190,735,360 parameters and
+is a quality-ceiling benchmark only. Both remain below the 9B maximum and are
+registered with `uses_external_api=false`.
+
+The 4B Instruct-2507 model is natively non-thinking. The switchable 8B model
+must be rendered with `enable_thinking=False`; reasoning traces are invalid
+adapter output. Both models load from ignored directories below
+`models/us014-self-hosted-llm` with `local_files_only=True`. One-time public
+weight acquisition is documented in that directory's README, but normal
+inference requires no network or Hugging Face credential.
+
+Rule assertions remain active by default. The 4B model is available only as a
+strict LLM ablation or confidence-gated document-level fallback, and any
+generation/schema/entity-ID failure atomically preserves rule output. LLM
+candidate reranking is likewise a fixed-pool benchmark arm; alias remains the
+active candidate-linking mode. The co-residency verifier retains and executes
+US-013 NER, US-015 embedding, US-017 cross-encoder, and US-014 LLM models on
+one CUDA device before reporting Torch and sampled `nvidia-smi` memory.
+
+No base/quantized/adapter weights, tokenizer copies, model caches, or generated
+runtime reports are committed. The tracked model README and manifest record
+the exact model IDs, revisions, parameter counts, local paths, acquisition
+commands, and Apache-2.0 redistribution/notice checklist.
+
+Both LLM checkpoints were executed on the RTX 3090 Ti. The 4B model loaded in
+72,564 ms and its dev assertion arm peaked at 8,114,024,448 allocated bytes;
+the 8B ceiling loaded in 198,944 ms and peaked at 16,459,015,168 bytes. They
+produced identical pure assertion quality, so the smaller checkpoint is the
+only retained LLM fallback candidate and remains lab-only behind confidence
+gating.
+
+The selected 4B co-residency run loaded and executed US-013 NER, US-015
+embedding, US-017 cross-encoder, and US-014 LLM together. It recorded
+9,544,828,416 bytes peak Torch allocation, 10,102 MiB sampled peak process/GPU
+use from `nvidia-smi`, and zero OOM on the 24,564 MiB RTX 3090 Ti. This is the
+verified full-pipeline configuration; the 8B model is a separately measured
+quality ceiling and is not claimed as the co-resident default.
+
 ## Runtime Constraint Guard
 
 The project must include a guard that exits non-zero when a hard constraint is

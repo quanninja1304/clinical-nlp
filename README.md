@@ -73,6 +73,14 @@ tokenizer copies, training reports, and caches are ignored. Normal scoring is
 strictly local (`local_files_only=True`, `uses_external_api=false`). Alias
 remains the shipped candidate-linking default.
 
+US-014 registers two Apache-2.0 self-hosted LLMs below the 9B limit:
+`Qwen/Qwen3-4B-Instruct-2507` (4,022,468,096 parameters) as the small fallback
+candidate and `Qwen/Qwen3-8B` (8,190,735,360 parameters) as a quality ceiling.
+Their ignored local directories are under `models/us014-self-hosted-llm/`.
+The 4B model is natively non-thinking; the 8B adapter explicitly disables
+thinking. Neither model, its tokenizer, nor its cache is committed, and normal
+inference is local-only with `uses_external_api=false`.
+
 The selected dev-set threshold configuration is
 `configs/tuning/selected_thresholds.json`.
 
@@ -141,6 +149,19 @@ description column, its required short-description slot is a deterministic
 identifier summary built only from the preferred name, terminology, and code;
 no unsupported clinical definition is invented.
 
+Provision the pinned US-014 checkpoints once into their ignored local paths.
+Only the 4B model is needed for the fallback and reranking ablations; download
+the 8B model only to reproduce the quality-ceiling comparison:
+
+```powershell
+python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen3-4B-Instruct-2507', revision='cdbee75f17c01a7cc42f958dc650907174af0554', local_dir='models/us014-self-hosted-llm/qwen3-4b-instruct-2507')"
+python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen3-8B', revision='b968826d9c46dd6066d109eabc6255188de91218', local_dir='models/us014-self-hosted-llm/qwen3-8b')"
+```
+
+These setup commands require network access once. All evaluation and batch
+commands load only the local paths. Exact licensing and redistribution
+obligations are documented in `models/us014-self-hosted-llm/README.md`.
+
 ## Inference
 
 Prepare official-style input files:
@@ -193,6 +214,21 @@ batch inference atomically falls back to the unchanged alias linker and
 reports the reason. Strict cross-encoder evaluation fails instead of silently
 substituting alias.
 
+Assertion prediction likewise remains `rule` by default. US-014 adds explicit
+local-only ablation and fallback modes:
+
+```powershell
+python scripts/run_batch_inference.py --assertion-method llm --llm-device cuda
+python scripts/run_batch_inference.py --assertion-method gated_llm --llm-device cuda
+```
+
+`gated_llm` sends all low-confidence eligible entities in one request per
+document. Strict JSON and exact entity-ID validation are atomic: malformed,
+missing, or extra IDs discard the full document response and preserve the rule
+predictions. A missing local checkpoint also falls back to rule in ordinary
+batch use. Evaluation commands expose validity and fallback counters and do
+not silently attribute fallback quality to the LLM arm.
+
 The batch CLI runs the runtime guard by default before inference and package
 generation. If one input file fails, the runner writes a valid empty JSON list
 for that file and records the exception in `batch_inference_errors.jsonl`.
@@ -222,7 +258,11 @@ python scripts/verify/eval_extraction.py --model rule
 python scripts/verify/eval_extraction.py --model neural
 python scripts/verify/eval_extraction.py --model rule_neural_hybrid
 python scripts/verify/benchmark_ner_ablation.py
-python scripts/verify/eval_assertions.py
+python scripts/verify/eval_assertions.py --method rule
+python scripts/verify/eval_assertions.py --method llm
+python scripts/verify/eval_assertions.py --method gated_llm
+python scripts/verify/eval_llm_adapter_benchmark.py
+python scripts/verify/measure_pipeline_coresidency_vram.py
 python scripts/verify/eval_candidate_linking.py --method alias
 python scripts/verify/eval_candidate_linking.py --method embedding
 python scripts/verify/eval_candidate_linking.py --method combined
@@ -231,6 +271,7 @@ python scripts/verify/eval_candidate_linking.py --method cross_encoder
 python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda
 python scripts/verify/benchmark_cross_encoder.py --device cuda
 python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder
+python scripts/verify/check_us014.py --device cuda
 python scripts/verify/check_us017.py --device cuda
 python scripts/verify/error_analysis_report.py
 ```
@@ -264,6 +305,26 @@ did not improve, alias for either terminology. Alias therefore remains the
 simpler production default while the self-hosted arms stay available for
 ablation and future broader terminology data.
 
+The US-014 assertion benchmark used the three eligible entities in the held-out
+dev fixture. JSON/schema validity was `1.0` and the batch-ID-integrity failure
+rate was `0` for every completed LLM arm:
+
+| Assertion method | Official `assertions_score` | Eligible score | Exact match | Micro F1 | LLM invocation | P50/P95 ms | Peak VRAM bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| rule | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0 | n/a | 0 |
+| 4B LLM only | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 | 371.688 / 3078.374 | 8,114,024,448 |
+| rule + gated 4B | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 | 369.584 / 369.584 | 8,103,613,952 |
+| 8B LLM only | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 | 607.682 / 1172.783 | 16,459,015,168 |
+| rule + gated 8B | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 | 580.427 / 580.427 | 16,448,325,120 |
+
+The 4B and 8B models produced identical assertion quality. The 8B ceiling
+roughly doubled peak VRAM and took 198.944 seconds to load versus 72.564
+seconds for 4B, so it provides no basis for adoption. Rule remains the
+production assertion path. Gated 4B remains an opt-in fallback/ablation, and
+US-016 owns final confidence-threshold tuning. A seed+dev coverage diagnostic
+also kept gated 4B at `1.0` with invocation `1/7`; the fixture remains too
+small to claim a general quality improvement.
+
 The US-017 dev-only reranking benchmark used the same combined retrieval pools
 for every reranked entity:
 
@@ -272,14 +333,20 @@ for every reranked entity:
 | alias | 1.000000 | 1.000000 | 1.000000 |
 | combined pool baseline | 1.000000 | 1.000000 | 1.000000 |
 | cross-encoder | 0.833333 | 0.666667 | 0.333333 |
+| US-014 4B LLM fixed-pool rerank | 1.000000 | 1.000000 | 1.000000 |
 
 Cross-encoder ICD-10 ranking reached Recall@1/3/5 of
 `0.333333/1.0/1.0`, MRR@5 `0.75`, and NDCG@5 `0.815465`; RxNorm reached
 `1.0` for every reported ranking metric. Its calibrated candidate sets still
-underperformed alias for both ICD-10 and RxNorm. Alias remains selected for
-both types; cross-encoder is retained as a self-hosted lab ablation. US-014 is
-still planned, so `llm_vs_cross_encoder` returns a controlled dependency
-blocker with null LLM/ensemble metrics rather than substituting another model.
+underperformed alias for both ICD-10 and RxNorm. The real US-014 comparison
+used one fingerprinted combined-pool snapshot for both rerankers. The 4B LLM
+returned strict schema-valid opaque-ID rankings for both called documents and
+reached `1.0` candidate score, MRR@5, and NDCG@5, but only tied the much lighter
+alias path. In the final repository-level rerun, LLM reranking measured
+P50/P95 `1007.086/1285.207` ms and 9,185,282,560 bytes peak VRAM, compared
+with cross-encoder `57.990/103.565` ms and 987,727,872 bytes. Alias therefore remains selected
+for both types; the cross-encoder and LLM are retained as self-hosted lab
+ablations. No post-hoc ensemble was selected on the tiny dev set.
 
 An unlabeled CUDA crash/package audit also processed all 100 files from the
 Git-ignored organizer `input.zip`: 100 succeeded, 0 failed, crash rate `0`, and
@@ -342,8 +409,11 @@ commands, known limitations, and hardware assumptions.
   synthetic training pairs. It underperformed alias for ICD-10 and did not
   improve RxNorm, so it remains lab-only. Its threshold and reported quality
   both use dev because no separate reranker validation/test split exists.
-- US-014 has no runnable LLM reranker, so the mandatory LLM comparison is
-  explicitly blocked and no LLM/ensemble metrics are claimed.
+- US-014 uses two large ignored local checkpoints for executed evidence. The
+  4B LLM did not establish an assertion improvement over the perfect current
+  rule fixture; gated LLM and fixed-pool reranking remain lab-only. The 8B
+  model is a quality ceiling, never the production default merely because it
+  fits below 9B.
 - No external APIs or network calls are used during normal inference.
 
 ## Hardware Assumptions
@@ -366,3 +436,10 @@ cross-encoder together: an 11-pair batch measured P50/P95 latency of
 8.78/9.56 ms, 1,229 pairs/second, 1,541,491,712 bytes peak allocated, and no
 OOM. These are internal-fixture system measurements, not official quality or
 100-document throughput scores.
+
+The US-014 full co-residency probe then loaded and executed US-013 NER, US-015
+embedding, US-017 cross-encoder, and the 4B LLM together on the RTX 3090 Ti.
+It completed with zero OOMs, a peak `nvidia-smi` reading of 10,102 MiB, and
+9,544,828,416 bytes peak Torch allocation. This synthetic one-operation-per-
+component probe verifies fit and execution; it is not a 100-document latency
+claim.

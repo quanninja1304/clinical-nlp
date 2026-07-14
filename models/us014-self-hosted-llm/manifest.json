@@ -1,0 +1,91 @@
+{
+  "schema_version": "clinical-nlp-model-manifest-v1",
+  "story": "US-014",
+  "role": "shared_self_hosted_llm_assertion_fallback_and_rerank_benchmark",
+  "artifact_root": "models/us014-self-hosted-llm",
+  "models": [
+    {
+      "name": "us014-qwen3-4b-instruct-2507",
+      "benchmark_role": "primary_small_candidate",
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "source": "Qwen3-4B-Instruct-2507 public Hugging Face repository",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "license": "Apache-2.0",
+      "local_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+      "parameter_count": 4022468096,
+      "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+      "upstream_repository_bytes": 8060917568,
+      "weight_dtype": "bfloat16",
+      "non_thinking_mode": "native_non_thinking_only",
+      "uses_external_api": false,
+      "normal_inference_network_required": false,
+      "weights_required": true,
+      "weights_committed": false,
+      "acquisition_command": "./.conda/bin/python -c \"from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen3-4B-Instruct-2507', revision='cdbee75f17c01a7cc42f958dc650907174af0554', local_dir='models/us014-self-hosted-llm/qwen3-4b-instruct-2507')\""
+    },
+    {
+      "name": "us014-qwen3-8b",
+      "benchmark_role": "quality_ceiling_only",
+      "model_name": "Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "source": "Qwen3-8B public Hugging Face repository",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+      "license": "Apache-2.0",
+      "local_path": "models/us014-self-hosted-llm/qwen3-8b",
+      "parameter_count": 8190735360,
+      "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+      "upstream_repository_bytes": 16397461266,
+      "weight_dtype": "bfloat16",
+      "non_thinking_mode": "chat_template_enable_thinking_false_required",
+      "uses_external_api": false,
+      "normal_inference_network_required": false,
+      "weights_required": true,
+      "weights_committed": false,
+      "acquisition_command": "./.conda/bin/python -c \"from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen3-8B', revision='b968826d9c46dd6066d109eabc6255188de91218', local_dir='models/us014-self-hosted-llm/qwen3-8b')\""
+    }
+  ],
+  "runtime_policy": {
+    "maximum_parameter_count": 9000000000,
+    "primary_model": "us014-qwen3-4b-instruct-2507",
+    "quality_ceiling_model": "us014-qwen3-8b",
+    "assertion_default": "rule",
+    "llm_assertion_role": "confidence_gated_fallback_only",
+    "candidate_linking_active_mode": "alias",
+    "llm_candidate_rerank_role": "benchmark_only",
+    "ner_role": "none",
+    "strict_json_required": true,
+    "exact_batch_id_integrity_required": true,
+    "invalid_response_action": "atomic_rule_baseline_fallback",
+    "local_files_only": true,
+    "uses_external_api": false,
+    "normal_inference_network_required": false,
+    "normal_inference_credentials": []
+  },
+  "license_compliance": {
+    "base_license": "Apache-2.0",
+    "base_weights_redistributable": true,
+    "adapter_or_merged_weights_redistributable": true,
+    "commercial_use_restriction": false,
+    "model_specific_acceptable_use_restriction": false,
+    "license_notice_required_on_redistribution": true,
+    "modification_notice_required": true,
+    "trademark_rights_granted": false,
+    "public_ungated_download": true,
+    "organizer_can_reproduce_from_pinned_revision": true,
+    "recipient_downloads_weights": true,
+    "weights_committed": false
+  },
+  "artifact_policy": {
+    "committed_files": [
+      ".gitignore",
+      "README.md",
+      "manifest.json"
+    ],
+    "weights_committed": false,
+    "quantized_weights_committed": false,
+    "adapters_committed": false,
+    "model_cache_committed": false,
+    "generated_runtime_artifacts_committed": false
+  }
+}

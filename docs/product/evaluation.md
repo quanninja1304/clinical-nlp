@@ -41,6 +41,10 @@ Assertions:
 
 - Jaccard score by assertion label
 - precision/recall/F1 for `isNegated`, `isFamily`, and `isHistorical`
+- micro and macro F1 plus exact match over the full three-flag set
+- official simulator `assertions_score`
+- LLM JSON/schema validity, exact batch-ID-integrity failure rate, and
+  confidence-gated fallback invocation rate when the US-014 arm is evaluated
 - scope-error review for trigger-based rules
 
 Candidate linking:
@@ -130,18 +134,63 @@ were:
 | alias / ICD-10 | 1.000000 | 0.666667 | 1.0 | 1.0 | 1.0 | 1.0 |
 | combined / ICD-10 | 1.000000 | 0.666667 | 1.0 | 1.0 | 1.0 | 1.0 |
 | cross-encoder / ICD-10 | 0.666667 | 0.333333 | 1.0 | 1.0 | 0.75 | 0.815465 |
+| US-014 4B LLM / ICD-10 | 1.000000 | 0.666667 | 1.0 | 1.0 | 1.0 | 1.0 |
 | alias / RxNorm | 1.000000 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | combined / RxNorm | 1.000000 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | cross-encoder / RxNorm | 0.333333 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
+| US-014 4B LLM / RxNorm | 1.000000 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 
 Overall `candidates_score` was alias `1.0`, combined `1.0`, and
 cross-encoder `0.833333`. Alias remains selected for both types: the
 cross-encoder underperformed on both ICD-10 and RxNorm. The
-cross-encoder remains available for local ablation. US-014 is still planned
-and has no runnable LLM reranker; the mandatory comparison command therefore
-returns a controlled blocker with null LLM/ensemble metrics instead of
-fabricating a comparison. Threshold calibration and reported internal quality
-both use dev because this fixture has no separate reranker validation split.
+cross-encoder remains available for local ablation. The later US-014 fixed-pool
+run used the same combined-pool fingerprint for both neural rerankers. The LLM
+scored `1.0`, but only tied alias while its final rerun P50/P95 latency was
+`1007.086/1285.207` ms, versus `57.990/103.565` ms for the cross-encoder.
+Alias therefore remains selected; the LLM and cross-encoder are retained as
+lab ablations. Threshold calibration and reported internal quality use dev
+because this fixture has no separate reranker validation split.
+
+## US-014 LLM Evaluation Contract
+
+US-014 compares the rule assertion baseline, the pinned 4B non-thinking LLM,
+the pinned 8B non-thinking quality ceiling, and the initial confidence-gated
+4B fallback on the same document-level dev split. It reports micro/macro and
+per-label F1, full three-flag exact match, and the official simulator
+`assertions_score`. The LLM diagnostics additionally report fallback
+invocation rate, strict JSON/schema validity, exact batch-ID-integrity failure
+rate, input/generated token counts, batch-call latency, and OOM occurrences.
+
+The reranking comparison materializes one deterministic combined US-015 pool
+snapshot and gives that identical pool to the 4B LLM and US-017 cross-encoder.
+The LLM sees opaque candidate IDs only. Reported metrics include the official
+`candidates_score`, Recall@1/3/5, MRR@5, and NDCG@5 separately for ICD-10 and
+RxNorm. Invalid LLM output is measured as invalid; fallback or alias output
+must not be reported as strict LLM quality.
+
+The executed dev assertion benchmark was:
+
+| Arm | `assertions_score` | Eligible score | Exact match | Micro F1 | Invocation rate |
+|---|---:|---:|---:|---:|---:|
+| rule | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.000000 |
+| 4B LLM | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 |
+| 4B gated | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 |
+| 8B LLM | 0.944444 | 0.833333 | 0.666667 | 0.800000 | 1.000000 |
+| 8B gated | 1.000000 | 1.000000 | 1.000000 | 1.000000 | 0.333333 |
+
+All observed LLM assertion responses were strict JSON/schema valid and had
+zero batch-ID-integrity failures. Pure 4B and 8B quality was identical. The 4B
+arm had lower load latency (`72,564` vs `198,944` ms) and roughly half peak
+VRAM, so the ceiling was not adopted. On the broader seed+dev diagnostic, pure
+4B scored `0.961538`; gating preserved `1.0` while invoking the model for only
+1 of 7 eligible entities (`0.142857`). Rule remains the production assertion
+path and gated LLM remains lab-only.
+
+The complete per-label/runtime tables and final decisions are recorded in the
+US-014 story evidence JSON. The internal fixture is small implementation
+evidence, not an estimate of official competition quality. `input.zip` is
+forbidden for prompt, threshold, model, or production-path selection and may
+only be used for an unlabeled crash/format smoke test.
 
 ## Schedule Safety Floors
 

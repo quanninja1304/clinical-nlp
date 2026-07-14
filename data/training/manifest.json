@@ -90,6 +90,10 @@
       "purpose": "labeled_evaluation"
     },
     {
+      "path": "configs/llm_adapter_evaluation.json",
+      "purpose": "labeled_evaluation"
+    },
+    {
       "path": "configs/audit.json",
       "purpose": "audit"
     }
@@ -102,6 +106,8 @@
     "python scripts/train_ner.py --device cuda --fp16",
     "python scripts/train_cross_encoder.py --validate-only",
     "python scripts/train_cross_encoder.py --device cuda",
+    "python scripts/verify/eval_llm_adapter_benchmark.py",
+    "python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
     "python scripts/verify/check_training_data.py",
     "python scripts/verify/check_test_set_leakage.py"
   ],

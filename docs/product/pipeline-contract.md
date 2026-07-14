@@ -89,6 +89,17 @@ For `TÊN_XÉT_NGHIỆM` and `KẾT_QUẢ_XÉT_NGHIỆM`, return `[]`. When mult
 assertions apply, use deterministic order: `isNegated`, `isFamily`,
 `isHistorical`.
 
+Assertion prediction exposes three explicit local modes: `rule`, strict `llm`,
+and `gated_llm`. `rule` remains the production default. Strict LLM evaluation
+must exercise the selected local model rather than silently counting fallback
+quality as model quality. In normal batch inference, `gated_llm` sends all
+eligible low-confidence entities from one document in one request. The full
+generated response is accepted only when it is a strict JSON object with
+exactly the requested entity IDs and boolean values for all three assertion
+flags. Missing/extra/malformed IDs, invalid JSON/schema, model unavailability,
+or generation failure rejects the entire document response and preserves the
+rule assertions. No partial LLM result may leak into output.
+
 ## Candidate Mapping
 
 `candidates` is a list of codes:
@@ -112,6 +123,15 @@ maximum candidate counts; `combined` unions both pools before the same
 deterministic selection. US-017 `cross_encoder` only scores and reranks the
 fixed `combined` pool: it must never introduce a code outside that pool, sorts
 equal scores by code, and remains an opt-in lab/ablation arm.
+
+US-014 additionally provides an LLM fixed-pool reranking benchmark. The model
+receives opaque candidate IDs for the same materialized combined pool used by
+the cross-encoder comparison. It must return every supplied candidate ID
+exactly once, may select only a duplicate-free subset of those IDs, and cannot
+emit a terminology code directly. Any missing, extra, duplicate, or invented
+ID invalidates the whole document response. This arm is not a production
+default or an ensemble; alias remains active unless later measured evidence
+justifies a separate decision.
 
 Missing or invalid local neural artifacts must not crash batch inference. A
 cross-encoder batch failure falls back atomically to alias linking for the
