@@ -93,6 +93,25 @@ validated temporary output package. This was a format/crash audit only; no
 official input was labeled, scored, or used for training/tuning. This recorded
 evidence does not by itself claim completion of the full verification bundle.
 
+## Recorded US-015 Candidate Retrieval Ablation
+
+US-015 compared alias-only, strict embedding-only, and alias+embedding on the
+same internal seed/dev records with the official simulator's
+`candidates_score`. A dev-only embedding threshold sweep selected `0.7` for
+ICD-10 (`0.8` remained selected for RxNorm). Every final candidate set had
+Jaccard `1.0`, and every final retrieval pool contained its gold code:
+
+| Method | Overall `candidates_score` | ICD-10 | RxNorm | Candidate-set Jaccard ICD/Rx | Pool recall ICD/Rx |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| alias | 1.000000 | 1.000000 | 1.000000 | 1.0 / 1.0 | 1.0 / 1.0 |
+| embedding | 1.000000 | 1.000000 | 1.000000 | 1.0 / 1.0 | 1.0 / 1.0 |
+| combined | 1.000000 | 1.000000 | 1.000000 | 1.0 / 1.0 | 1.0 / 1.0 |
+
+Alias remains selected for both entity types because neither more complex arm
+improves the official component. The fixture is intentionally small, so
+embedding/combined remain available as local ablation modes for future broader
+licensed terminology and dev data rather than being removed or force-adopted.
+
 ## Schedule Safety Floors
 
 These floors are sanity checks, not final quality targets. Do not optimize

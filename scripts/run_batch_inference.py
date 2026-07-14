@@ -13,6 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from clinical_nlp.batch import build_default_pipeline, run_batch_inference  # noqa: E402
+from clinical_nlp.linking import SUPPORTED_RETRIEVAL_METHODS  # noqa: E402
 from clinical_nlp.runtime import evaluate_runtime_constraints  # noqa: E402
 
 
@@ -65,6 +66,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Minimum mean token probability for a decoded neural span.",
     )
     parser.add_argument(
+        "--candidate-method",
+        choices=SUPPORTED_RETRIEVAL_METHODS,
+        default="alias",
+        help="US-015 candidate retrieval arm. Alias remains the production default.",
+    )
+    parser.add_argument(
+        "--embedding-model-path",
+        default="models/us015-multilingual-embedding/model",
+        help="Local-only multilingual embedding model directory.",
+    )
+    parser.add_argument(
+        "--embedding-index-root",
+        default="models/us015-multilingual-embedding/indexes",
+        help="Directory containing separate icd10.npz and rxnorm.npz indexes.",
+    )
+    parser.add_argument(
+        "--embedding-device",
+        choices=("cpu", "cuda"),
+        default="cpu",
+        help="Device for candidate-query encoding; index lookup itself is CPU-local.",
+    )
+    parser.add_argument(
         "--skip-runtime-guard",
         action="store_true",
         help="Skip the runtime guard. Intended only for isolated debugging.",
@@ -93,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         model_path=args.model_path,
         device=None if args.device == "auto" else args.device,
         confidence_threshold=args.confidence_threshold,
+        candidate_method=args.candidate_method,
+        embedding_model_path=args.embedding_model_path,
+        embedding_index_dir=args.embedding_index_root,
+        embedding_device=args.embedding_device,
     )
     report = run_batch_inference(
         args.input_dir,
@@ -103,7 +130,8 @@ def main(argv: list[str] | None = None) -> int:
         validate_package=not args.no_package_validation,
         pipeline=pipeline,
     )
-    print(json.dumps(report.to_dict(), ensure_ascii=True, indent=2, sort_keys=True))
+    payload = report.to_dict()
+    print(json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True))
     return 0
 
 

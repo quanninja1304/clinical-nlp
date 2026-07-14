@@ -1,15 +1,57 @@
 """Candidate-set linking baselines and diagnostics."""
 
 from clinical_nlp.linking.candidate_set import (
+    ALIAS_METHOD,
+    COMBINED_METHOD,
+    EMBEDDING_METHOD,
     CandidateScore,
     CandidateSetLinker,
     LinkerConfig,
+    SUPPORTED_RETRIEVAL_METHODS,
+)
+from clinical_nlp.linking.embedding import (
+    DEFAULT_EMBEDDING_INDEX_DIR,
+    DEFAULT_EMBEDDING_MODEL_ID,
+    DEFAULT_EMBEDDING_MODEL_PATH,
+    DEFAULT_EMBEDDING_ROOT,
+    DEFAULT_EMBEDDING_WEIGHTS_SHA256,
+    EMBEDDING_INDEX_FILENAMES,
+    EmbeddingHit,
+    EmbeddingIndex,
+    EmbeddingRetrievalError,
+    TextEncoder,
+    TransformerTextEncoder,
+    build_embedding_index,
+    build_embedding_indexes,
+    load_embedding_index,
+    load_embedding_indexes,
+    terminology_source_fingerprint,
 )
 from clinical_nlp.linking.metrics import evaluate_candidate_linking
 
 __all__ = [
+    "ALIAS_METHOD",
+    "COMBINED_METHOD",
+    "DEFAULT_EMBEDDING_INDEX_DIR",
+    "DEFAULT_EMBEDDING_MODEL_ID",
+    "DEFAULT_EMBEDDING_MODEL_PATH",
+    "DEFAULT_EMBEDDING_ROOT",
+    "DEFAULT_EMBEDDING_WEIGHTS_SHA256",
+    "EMBEDDING_INDEX_FILENAMES",
+    "EMBEDDING_METHOD",
     "CandidateScore",
     "CandidateSetLinker",
+    "EmbeddingHit",
+    "EmbeddingIndex",
+    "EmbeddingRetrievalError",
     "LinkerConfig",
+    "SUPPORTED_RETRIEVAL_METHODS",
+    "TextEncoder",
+    "TransformerTextEncoder",
+    "build_embedding_index",
+    "build_embedding_indexes",
     "evaluate_candidate_linking",
+    "load_embedding_index",
+    "load_embedding_indexes",
+    "terminology_source_fingerprint",
 ]

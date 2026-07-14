@@ -72,8 +72,65 @@
         "weights_required": true,
         "weights_committed": false,
         "weight_provisioning": "train locally; generated weights and caches are intentionally excluded from git"
+      },
+      {
+        "role": "embedding_retrieval",
+        "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+        "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+        "license": "Apache-2.0",
+        "source": "Sentence Transformers paraphrase-multilingual-MiniLM-L12-v2 loaded locally through Hugging Face Transformers",
+        "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "local_path": "models/us015-multilingual-embedding",
+        "metadata_path": "models/us015-multilingual-embedding/manifest.json",
+        "parameter_count": 117653760,
+        "parameter_count_status": "measured_from_strict_offline_local_automodel",
+        "embedding_dimension": 384,
+        "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "indexes_committed": false,
+        "normal_inference_network_required": false,
+        "index_algorithm": "exact_cosine_flat",
+        "index_schema_version": "clinical-nlp-embedding-index-v2",
+        "weight_provisioning": "download the pinned public revision once; local weights, caches, and generated ICD-10/RxNorm indexes are intentionally excluded from git"
       }
     ],
+    "candidate_linking": {
+      "active_mode": "alias",
+      "supported_modes": [
+        "alias",
+        "embedding",
+        "combined"
+      ],
+      "implementation": "clinical_nlp.linking.candidate_set",
+      "index_builder": "scripts/build_embedding_indexes.py",
+      "index_schema_version": "clinical-nlp-embedding-index-v2",
+      "separate_indexes": {
+        "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+        "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+      },
+      "benchmark_decision": {
+        "metric": "official score simulator candidates_score",
+        "selected_by_terminology": {
+          "icd10": "alias",
+          "rxnorm": "alias"
+        },
+        "scores": {
+          "alias": 1.0,
+          "embedding": 1.0,
+          "combined": 1.0
+        },
+        "embedding_thresholds": {
+          "icd10": 0.7,
+          "rxnorm": 0.8
+        },
+        "selection_reason": "embedding and combined tied but did not improve alias on internal dev; keep the simpler local alias default",
+        "official_test_usage": "forbidden"
+      }
+    },
     "normal_inference_network_required": false
   },
   "thresholds": {
@@ -88,6 +145,13 @@
     "eval_neural_ner": "python scripts/verify/eval_extraction.py --model neural",
     "eval_hybrid_ner": "python scripts/verify/eval_extraction.py --model rule_neural_hybrid",
     "benchmark_ner_ablation": "python scripts/verify/benchmark_ner_ablation.py --device cuda",
+    "build_embedding_indexes": "python scripts/build_embedding_indexes.py --model-path models/us015-multilingual-embedding/model --output-dir models/us015-multilingual-embedding/indexes --device cuda",
+    "eval_candidate_alias": "python scripts/verify/eval_candidate_linking.py --method alias",
+    "eval_candidate_embedding": "python scripts/verify/eval_candidate_linking.py --method embedding",
+    "eval_candidate_combined": "python scripts/verify/eval_candidate_linking.py --method combined",
+    "calibrate_embedding_thresholds": "python scripts/verify/calibrate_embedding_thresholds.py",
+    "check_candidate_leakage": "python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
+    "check_us015": "python scripts/verify/check_us015.py",
     "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
     "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
     "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
@@ -99,12 +163,14 @@
   "known_limitations": [
     "The committed repository contains neural model metadata but excludes generated weights and checkpoints.",
     "The registered neural checkpoint has 134,742,539 measured parameters.",
+    "The registered multilingual embedding model has 117,653,760 measured parameters; its weights and generated exact-cosine indexes are excluded from Git.",
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
     "No external APIs or normal-inference network calls."
   ],
   "hardware_assumptions": {
     "training": "RTX 3090-class GPU with 24GB VRAM",
+    "embedding_index_build": "RTX 3090-class GPU with 24GB VRAM; deterministic CPU query is supported after build",
     "normal_inference": "Selected rule mode is CPU-only; neural and hybrid ablations use an RTX 3090-class GPU",
     "gpu_required_for_neural": true,
     "verified_gpu": "NVIDIA GeForce RTX 3090 Ti with 24564 MiB",

@@ -7,16 +7,62 @@
     "diagnosis": {
       "entity_type": "CH\u1ea8N_\u0110O\u00c1N",
       "terminology": "icd10",
+      "selected_retrieval_method": "alias",
+      "supported_retrieval_methods": [
+        "alias",
+        "embedding",
+        "combined"
+      ],
       "threshold": 0.5,
       "max_candidates": 5,
-      "retrieval_threshold": 0.25
+      "retrieval_threshold": 0.25,
+      "embedding_threshold": 0.7,
+      "embedding_retrieval_threshold": 0.25
     },
     "medication": {
       "entity_type": "THU\u1ed0C",
       "terminology": "rxnorm",
+      "selected_retrieval_method": "alias",
+      "supported_retrieval_methods": [
+        "alias",
+        "embedding",
+        "combined"
+      ],
       "threshold": 0.8,
       "max_candidates": 3,
-      "retrieval_threshold": 0.25
+      "retrieval_threshold": 0.25,
+      "embedding_threshold": 0.8,
+      "embedding_retrieval_threshold": 0.25
+    },
+    "us015_method_ablation": {
+      "metric": "official score simulator candidates_score",
+      "selection_policy": "maximize per-type candidates_score on internal dev; prefer the configured threshold on exact ties",
+      "evaluation_splits": [
+        "seed",
+        "dev"
+      ],
+      "official_test_usage": "forbidden",
+      "scores": {
+        "alias": {
+          "overall": 1.0,
+          "icd10": 1.0,
+          "rxnorm": 1.0
+        },
+        "embedding": {
+          "overall": 1.0,
+          "icd10": 1.0,
+          "rxnorm": 1.0
+        },
+        "combined": {
+          "overall": 1.0,
+          "icd10": 1.0,
+          "rxnorm": 1.0
+        }
+      },
+      "decision": {
+        "icd10": "alias",
+        "rxnorm": "alias"
+      }
     }
   },
   "type_thresholds": {

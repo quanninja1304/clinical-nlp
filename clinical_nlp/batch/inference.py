@@ -7,7 +7,7 @@ import shutil
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, Sequence
+from typing import Any, Mapping, Protocol, Sequence
 
 from clinical_nlp.assertions import RuleBasedAssertionPredictor
 from clinical_nlp.extraction import (
@@ -15,7 +15,14 @@ from clinical_nlp.extraction import (
     build_hybrid_extractor,
     build_neural_extractor,
 )
-from clinical_nlp.linking import CandidateSetLinker
+from clinical_nlp.linking import (
+    ALIAS_METHOD,
+    DEFAULT_EMBEDDING_INDEX_DIR,
+    DEFAULT_EMBEDDING_MODEL_PATH,
+    CandidateSetLinker,
+    TransformerTextEncoder,
+)
+from clinical_nlp.terminology import build_default_terminology_indexes
 from clinical_nlp.validation.official_schema import (
     ValidationError,
     validate_file_payload,
@@ -54,9 +61,10 @@ class BatchRunReport:
     package_validated: bool
     log_path: str | None
     files: tuple[FileRunResult, ...]
+    candidate_linking: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload = {
             "input_dir": self.input_dir,
             "output_dir": self.output_dir,
             "zip_path": self.zip_path,
@@ -68,6 +76,9 @@ class BatchRunReport:
             "log_path": self.log_path,
             "files": [result.__dict__ for result in self.files],
         }
+        if self.candidate_linking is not None:
+            payload["candidate_linking"] = dict(self.candidate_linking)
+        return payload
 
 
 class BatchInferencePipeline:
@@ -90,6 +101,11 @@ class BatchInferencePipeline:
         validate_file_payload(linked, raw_text=text)
         return linked
 
+    def candidate_linking_report(self) -> dict[str, Any]:
+        """Expose the requested/effective arm and per-terminology state."""
+
+        return self.linker.status_report()
+
 
 def build_default_pipeline(
     *,
@@ -99,8 +115,17 @@ def build_default_pipeline(
     model_path: str | Path = "models/us013-neural-ner/checkpoint-final",
     device: str | None = None,
     confidence_threshold: float = 0.0,
+    candidate_method: str = ALIAS_METHOD,
+    embedding_model_path: str | Path = DEFAULT_EMBEDDING_MODEL_PATH,
+    embedding_index_dir: str | Path = DEFAULT_EMBEDDING_INDEX_DIR,
+    embedding_device: str = "cpu",
 ) -> BatchInferencePipeline:
-    """Build a local pipeline with an explicit US-013 extraction arm."""
+    """Build a local pipeline with explicit extraction and candidate-linking arms.
+
+    Alias retrieval remains the production default. Embedding and combined
+    modes load local artifacts lazily and let :class:`CandidateSetLinker`
+    fall back to the alias matcher when an index, model, or device is missing.
+    """
 
     if extraction_model == "rule":
         extractor: EntityExtractor = build_default_extractor(
@@ -127,10 +152,22 @@ def build_default_pipeline(
             "extraction_model must be rule, neural, or rule_neural_hybrid"
         )
 
+    embedding_encoder = None
+    if candidate_method != ALIAS_METHOD:
+        embedding_encoder = TransformerTextEncoder(
+            embedding_model_path,
+            device=embedding_device,
+        )
+
     return BatchInferencePipeline(
         extractor=extractor,
         assertion_predictor=RuleBasedAssertionPredictor(),
-        linker=CandidateSetLinker(),
+        linker=CandidateSetLinker(
+            indexes=build_default_terminology_indexes(terminology_root),
+            method=candidate_method,
+            embedding_index_dir=embedding_index_dir,
+            embedding_encoder=embedding_encoder,
+        ),
     )
 
 
@@ -179,6 +216,12 @@ def run_batch_inference(
 
     failed = sum(1 for result in results if result.status != "ok")
     succeeded = len(results) - failed
+    candidate_linking_reporter = getattr(model, "candidate_linking_report", None)
+    candidate_linking = (
+        candidate_linking_reporter()
+        if callable(candidate_linking_reporter)
+        else None
+    )
     return BatchRunReport(
         input_dir=str(input_root),
         output_dir=str(output_root),
@@ -190,6 +233,7 @@ def run_batch_inference(
         package_validated=package_validated,
         log_path=str(log_file) if log_file is not None else None,
         files=tuple(results),
+        candidate_linking=candidate_linking,
     )
 
 

@@ -1,0 +1,272 @@
+{
+  "schema_version": "clinical-nlp-us015-evidence-v1",
+  "story": "US-015",
+  "recorded_on": "2026-07-14",
+  "execution_status": "verified",
+  "implementation": {
+    "production_default": "alias",
+    "available_ablation_modes": [
+      "embedding",
+      "combined"
+    ],
+    "index_algorithm": "exact_cosine_flat",
+    "index_schema_version": "clinical-nlp-embedding-index-v2",
+    "separate_terminology_indexes": true,
+    "llm_reranker_used": false,
+    "cross_encoder_used": false,
+    "fallback_behavior": "Expected missing, stale, mismatched, or unavailable local embedding artifacts fall back to alias with per-terminology status; strict evaluation rejects implicit fallback.",
+    "compatibility_guards": {
+      "encoder_fingerprint_checked": true,
+      "terminology_source_fingerprint_checked": true,
+      "raw_entity_offsets_preserved": true
+    }
+  },
+  "model": {
+    "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "source": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "license": "Apache-2.0",
+    "parameter_count": 117653760,
+    "embedding_dimension": 384,
+    "local_path": "models/us015-multilingual-embedding/model",
+    "model_safetensors_bytes": 470641600,
+    "model_safetensors_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+    "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+    "uses_external_api": false,
+    "normal_inference_network_required": false,
+    "weights_committed": false
+  },
+  "hardware": {
+    "inventory_command": "nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used --format=csv,noheader,nounits",
+    "inventory_output": "NVIDIA GeForce RTX 3090 Ti, 590.44.01, 24564, 641",
+    "gpu_total_memory_bytes": 25282478080,
+    "cuda_build_runs": [
+      {
+        "elapsed_seconds": 2.505956392000371,
+        "milliseconds_per_entry": 75.93807248485973
+      },
+      {
+        "elapsed_seconds": 2.538332628999342,
+        "milliseconds_per_entry": 76.91917057573764
+      },
+      {
+        "command_context": "check_us015 wrapper",
+        "elapsed_seconds": 2.543945913999778,
+        "milliseconds_per_entry": 77.08927012120539
+      }
+    ],
+    "encoded_entries": 33,
+    "peak_torch_vram_allocated_bytes": 510923264,
+    "peak_torch_vram_reserved_bytes": 522190848,
+    "query_boundary": "Generated flat-cosine indexes can be queried on CPU; CUDA was the verified build and end-to-end strict-evaluation path."
+  },
+  "indexes": {
+    "repeated_build_checksums_identical": true,
+    "generated_artifacts_committed": false,
+    "icd10": {
+      "path": "models/us015-multilingual-embedding/indexes/icd10.npz",
+      "term_count": 5,
+      "terminology_entry_count": 20,
+      "embedding_entry_count": 20,
+      "embedding_dimension": 384,
+      "size_bytes": 29280,
+      "sha256": "c4925cefd7d886fca7c47628cf1cecdf00038fd0cbd5ce5edaf2e43f70b5bdd4",
+      "source_fingerprint": "70e74cdd1949990b99e091dfe98f27c997dbfc4b0ddd2a3084bdab5e86e8f339"
+    },
+    "rxnorm": {
+      "path": "models/us015-multilingual-embedding/indexes/rxnorm.npz",
+      "term_count": 5,
+      "terminology_entry_count": 13,
+      "embedding_entry_count": 13,
+      "embedding_dimension": 384,
+      "size_bytes": 21699,
+      "sha256": "50ed698537d84c8c7d05561bcb7d63b78908550efc21bed05f2eb05fc83e6991",
+      "source_fingerprint": "60363db80616615e8d9db85f1cac9fa1bc6b8651fc686a58168be4723838b17d"
+    }
+  },
+  "calibration": {
+    "split": "dev",
+    "official_test_usage": "forbidden",
+    "metric": "official score simulator per-type candidates_score",
+    "selection_policy": "maximize candidates_score and retain the configured threshold on exact ties",
+    "icd10": {
+      "selected_threshold": 0.7,
+      "thresholds": [
+        0.5,
+        0.6,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95
+      ],
+      "candidates_scores": [
+        0.6666666666666666,
+        0.7777777777777777,
+        1.0,
+        0.6666666666666666,
+        0.6666666666666666,
+        0.6666666666666666,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "retrieval_pool_recall_at_every_threshold": 1.0
+    },
+    "rxnorm": {
+      "selected_threshold": 0.8,
+      "selection_note": "Retained on an exact tie; every swept threshold from 0.5 through 0.95 scored 1.0.",
+      "candidates_score_at_every_threshold": 1.0,
+      "retrieval_pool_recall_at_every_threshold": 1.0
+    }
+  },
+  "evaluation": {
+    "dataset": {
+      "root": "data/training",
+      "splits": [
+        "seed",
+        "dev"
+      ],
+      "documents": 6,
+      "linkable_gold_entities": 5,
+      "icd10_items": 3,
+      "rxnorm_items": 2
+    },
+    "official_component": "candidates_score",
+    "methods": {
+      "alias": {
+        "effective_method": "alias",
+        "fallback_used": false,
+        "requested_method_exercised": true,
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "overall_candidate_set_jaccard": 1.0,
+        "icd10_candidate_set_jaccard": 1.0,
+        "rxnorm_candidate_set_jaccard": 1.0,
+        "icd10_retrieval_pool_recall": 1.0,
+        "rxnorm_retrieval_pool_recall": 1.0
+      },
+      "embedding": {
+        "effective_method": "embedding",
+        "fallback_used": false,
+        "requested_method_exercised": true,
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "overall_candidate_set_jaccard": 1.0,
+        "icd10_candidate_set_jaccard": 1.0,
+        "rxnorm_candidate_set_jaccard": 1.0,
+        "icd10_retrieval_pool_recall": 1.0,
+        "rxnorm_retrieval_pool_recall": 1.0
+      },
+      "combined": {
+        "effective_method": "combined",
+        "fallback_used": false,
+        "requested_method_exercised": true,
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "overall_candidate_set_jaccard": 1.0,
+        "icd10_candidate_set_jaccard": 1.0,
+        "rxnorm_candidate_set_jaccard": 1.0,
+        "icd10_retrieval_pool_recall": 1.0,
+        "rxnorm_retrieval_pool_recall": 1.0
+      }
+    }
+  },
+  "decision": {
+    "icd10": "alias",
+    "rxnorm": "alias",
+    "reason": "Embedding-only and combined tied the official candidates_score, candidate-set Jaccard, and retrieval-pool recall but did not improve the simpler alias baseline on the current internal fixture.",
+    "embedding_retained": true,
+    "combined_retained": true
+  },
+  "verification": [
+    {
+      "command": "./.conda/bin/python -m pytest tests",
+      "status": "pass",
+      "result": "173 passed in 2.88s"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+      "status": "pass",
+      "result": "3 models and 4 stages checked; 21 files scanned; no issues"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_us015.py --device cuda",
+      "status": "pass",
+      "result": "21 embedding tests and 9 story-verification tests passed; CUDA build, leakage guard, runtime guard, calibration, and all three strict ablations passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/build_embedding_indexes.py --model-path models/us015-multilingual-embedding/model --output-dir models/us015-multilingual-embedding/indexes --device cuda",
+      "status": "pass",
+      "result": "executed twice; separate schema-v2 ICD-10/RxNorm archives had identical per-index SHA-256 values across builds"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method alias",
+      "status": "pass",
+      "result": "official candidates_score 1.0; requested method exercised"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method embedding",
+      "status": "pass",
+      "result": "official candidates_score 1.0; strict embedding exercised with no fallback"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method combined",
+      "status": "pass",
+      "result": "official candidates_score 1.0; strict combined exercised with no fallback"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/calibrate_embedding_thresholds.py --device cuda",
+      "status": "pass",
+      "result": "ICD-10 0.7 selected; RxNorm 0.8 retained on tie; official test usage forbidden"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
+      "status": "pass",
+      "result": "21 references checked; no issues"
+    },
+    {
+      "command": "./scripts/bin/harness-cli story complete US-015 --json",
+      "status": "pass",
+      "result": "Harness reran the CUDA story wrapper successfully and atomically marked US-015 implemented with unit/integration/e2e/platform proof flags"
+    },
+    {
+      "command": "git diff --check",
+      "status": "pass",
+      "result": "no whitespace errors"
+    }
+  ],
+  "data_governance": {
+    "terminology_inputs": [
+      "data/terminology/minimal/icd10_terms.tsv",
+      "data/terminology/minimal/rxnorm_terms.tsv",
+      "data/terminology/minimal/aliases.tsv"
+    ],
+    "input_zip_used_for_training": false,
+    "input_zip_used_for_threshold_tuning": false,
+    "input_zip_used_for_configuration_selection": false,
+    "public_test_labels_used": false,
+    "note": "The ignored organizer input.zip was used only for an unlabeled operational crash/package smoke check, never for scoring, annotation, threshold tuning, or method selection."
+  },
+  "artifact_policy": {
+    "committed": "code, config, tests, documentation, and this small evidence record only",
+    "excluded": [
+      ".conda/",
+      "**/__pycache__/",
+      ".pytest_cache/",
+      "harness.db",
+      "scripts/bin/harness-cli",
+      "input.zip",
+      "models/us015-multilingual-embedding/model/",
+      "models/us015-multilingual-embedding/indexes/",
+      "model weights/checkpoints/cache",
+      "output/",
+      "output.zip",
+      "binary artifacts"
+    ]
+  },
+  "blockers": []
+}

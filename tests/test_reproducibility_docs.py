@@ -55,6 +55,7 @@ def test_requirements_are_pinned():
     assert "torch==2.9.1" in lines
     assert "transformers==4.57.6" in lines
     assert "accelerate==1.12.0" in lines
+    assert "numpy==2.5.1" in lines
 
 
 def test_manifest_records_required_data_model_and_commands():
@@ -63,13 +64,21 @@ def test_manifest_records_required_data_model_and_commands():
     )
 
     entries = {entry["role"]: entry for entry in manifest["model"]["entries"]}
-    assert set(entries) >= {"fallback_ablation_baseline", "neural_ner"}
+    assert set(entries) >= {
+        "fallback_ablation_baseline",
+        "neural_ner",
+        "embedding_retrieval",
+    }
     assert entries["fallback_ablation_baseline"]["parameter_count"] == 0
     assert entries["fallback_ablation_baseline"]["weights_required"] is False
     assert entries["neural_ner"]["parameter_count"] <= 9_000_000_000
     assert entries["neural_ner"]["uses_external_api"] is False
     assert entries["neural_ner"]["weights_required"] is True
     assert entries["neural_ner"]["weights_committed"] is False
+    assert entries["embedding_retrieval"]["parameter_count"] == 117_653_760
+    assert entries["embedding_retrieval"]["uses_external_api"] is False
+    assert entries["embedding_retrieval"]["weights_committed"] is False
+    assert entries["embedding_retrieval"]["indexes_committed"] is False
     assert manifest["model"]["active_extraction_mode"] == "rule"
     assert manifest["model"]["active_extraction_implementation"] == (
         "clinical_nlp.extraction.rule_based"
@@ -88,6 +97,17 @@ def test_manifest_records_required_data_model_and_commands():
         "rule_neural_hybrid": 0.8181818181818182,
     }
     assert manifest["model"]["normal_inference_network_required"] is False
+    candidate_linking = manifest["model"]["candidate_linking"]
+    assert candidate_linking["active_mode"] == "alias"
+    assert set(candidate_linking["supported_modes"]) == {
+        "alias",
+        "embedding",
+        "combined",
+    }
+    assert candidate_linking["benchmark_decision"]["selected_by_terminology"] == {
+        "icd10": "alias",
+        "rxnorm": "alias",
+    }
     for entry in entries.values():
         assert (PROJECT_ROOT / entry["local_path"]).exists()
     assert (PROJECT_ROOT / manifest["data"]["training_root"]).exists()
@@ -99,6 +119,11 @@ def test_manifest_records_required_data_model_and_commands():
     assert "eval_neural_ner" in manifest["commands"]
     assert "eval_hybrid_ner" in manifest["commands"]
     assert "benchmark_ner_ablation" in manifest["commands"]
+    assert "build_embedding_indexes" in manifest["commands"]
+    assert "eval_candidate_alias" in manifest["commands"]
+    assert "eval_candidate_embedding" in manifest["commands"]
+    assert "eval_candidate_combined" in manifest["commands"]
+    assert "calibrate_embedding_thresholds" in manifest["commands"]
     assert "runtime_guard" in manifest["commands"]
     assert "batch_inference" in manifest["commands"]
     assert "--model rule" in manifest["commands"]["batch_inference"]
@@ -124,6 +149,16 @@ def test_model_weights_caches_and_generated_outputs_are_ignored():
         encoding="utf-8"
     )
     assert model_ignore.splitlines() == [
+        "*",
+        "!.gitignore",
+        "!README.md",
+        "!manifest.json",
+    ]
+
+    embedding_ignore = (
+        PROJECT_ROOT / "models/us015-multilingual-embedding/.gitignore"
+    ).read_text(encoding="utf-8")
+    assert embedding_ignore.splitlines() == [
         "*",
         "!.gitignore",
         "!README.md",
@@ -180,6 +215,62 @@ def test_neural_model_metadata_matches_runtime_and_reproducibility_registries():
     assert artifact["benchmark_decision"] == reproducibility["model"][
         "benchmark_decision"
     ]
+
+
+def test_embedding_model_metadata_matches_runtime_and_reproducibility_registries():
+    runtime = json.loads(
+        (PROJECT_ROOT / "configs/runtime_constraints.json").read_text(encoding="utf-8")
+    )
+    reproducibility = json.loads(
+        (PROJECT_ROOT / "configs/reproducibility_manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    artifact = json.loads(
+        (PROJECT_ROOT / "models/us015-multilingual-embedding/manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    runtime_embedding = next(
+        model
+        for model in runtime["models"]
+        if model["name"] == "us015-paraphrase-multilingual-minilm-l12-v2"
+    )
+    reproducibility_embedding = next(
+        model
+        for model in reproducibility["model"]["entries"]
+        if model["role"] == "embedding_retrieval"
+    )
+    for field in (
+        "name",
+        "model_name",
+        "source",
+        "source_url",
+        "local_path",
+        "parameter_count",
+        "parameter_count_status",
+        "license",
+        "revision",
+        "embedding_dimension",
+        "weights_sha256",
+        "encoder_compatibility_fingerprint",
+        "uses_external_api",
+    ):
+        assert runtime_embedding[field] == artifact[field]
+        assert reproducibility_embedding[field] == artifact[field]
+
+    assert artifact["weights_committed"] is False
+    assert artifact["indexes_committed"] is False
+    runtime_linking = next(
+        stage
+        for stage in runtime["pipeline_stages"]
+        if stage["name"] == "candidate_linking"
+    )
+    assert runtime_linking["index_schema_version"] == artifact["index_schema_version"]
+    assert reproducibility["model"]["candidate_linking"][
+        "index_schema_version"
+    ] == artifact["index_schema_version"]
 
 
 def test_rehearsal_commands_cover_guard_validator_scorer_and_batch():

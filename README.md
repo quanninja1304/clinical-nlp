@@ -59,6 +59,13 @@ live under `models/us013-neural-ner/checkpoint-final`; that directory is local
 and ignored except for its small text metadata. Normal neural inference loads
 only this local path with model-hub/network fallback disabled.
 
+US-015 additionally registers the 117,653,760-parameter Apache-2.0
+`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` embedding model
+at pinned revision `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`. Its local
+weights live under `models/us015-multilingual-embedding/model`; generated
+ICD-10 and RxNorm indexes are separate ignored files under `indexes/`. Neither
+weights, tokenizer cache, vectors, nor index archives are committed.
+
 The selected dev-set threshold configuration is
 `configs/tuning/selected_thresholds.json`.
 
@@ -100,6 +107,17 @@ python scripts/verify/check_test_set_leakage.py --scope tuning
 The leakage guard must pass before training or threshold changes are accepted.
 The official `input.zip` files must never be annotated or used for tuning.
 
+Provision the public embedding checkpoint once into the ignored local model
+directory, then build both terminology-specific indexes fully offline:
+
+```powershell
+python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', revision='e8f8c211226b894fcb81acc59f3b34ba3efd5f42', local_dir='models/us015-multilingual-embedding/model', allow_patterns=['config.json','config_sentence_transformers.json','model.safetensors','modules.json','sentence_bert_config.json','sentencepiece.bpe.model','special_tokens_map.json','tokenizer.json','tokenizer_config.json','unigram.json','1_Pooling/config.json','README.md'])"
+python scripts/build_embedding_indexes.py --device cuda
+```
+
+The builder uses the tracked terminology TSVs only, forces local/offline model
+loading, and emits term counts, fingerprints, checksums, latency, and peak VRAM.
+
 ## Inference
 
 Prepare official-style input files:
@@ -133,6 +151,18 @@ python scripts/run_batch_inference.py --model rule_neural_hybrid --model-path mo
 be loaded. `rule_neural_hybrid` gives deterministic rule/lab spans priority,
 adds non-overlapping neural spans, and retains an observable rule fallback.
 
+Candidate retrieval remains `alias` by default. With local US-015 artifacts,
+the two ablation modes are available end to end:
+
+```powershell
+python scripts/run_batch_inference.py --candidate-method embedding
+python scripts/run_batch_inference.py --candidate-method combined
+```
+
+If an embedding model, index, or device is unavailable, batch inference keeps
+the alias linker and reports the fallback reason. Strict evaluation commands
+do not permit that fallback silently.
+
 The batch CLI runs the runtime guard by default before inference and package
 generation. If one input file fails, the runner writes a valid empty JSON list
 for that file and records the exception in `batch_inference_errors.jsonl`.
@@ -163,7 +193,10 @@ python scripts/verify/eval_extraction.py --model neural
 python scripts/verify/eval_extraction.py --model rule_neural_hybrid
 python scripts/verify/benchmark_ner_ablation.py
 python scripts/verify/eval_assertions.py
-python scripts/verify/eval_candidate_linking.py
+python scripts/verify/eval_candidate_linking.py --method alias
+python scripts/verify/eval_candidate_linking.py --method embedding
+python scripts/verify/eval_candidate_linking.py --method combined
+python scripts/verify/calibrate_embedding_thresholds.py
 python scripts/verify/error_analysis_report.py
 ```
 
@@ -179,6 +212,22 @@ Rule remains the selected shipped path because it scored highest. The hybrid
 substantially recovered strict-neural misses but did not exceed rule on this
 small synthetic dev slice; the neural checkpoint remains available for local
 ablation rather than being force-adopted.
+
+The US-015 same-record candidate ablation also keeps alias retrieval as the
+selected path for both linkable types:
+
+| Candidate method | Overall `candidates_score` | ICD-10 | RxNorm |
+| --- | ---: | ---: | ---: |
+| alias | 1.000000 | 1.000000 | 1.000000 |
+| embedding | 1.000000 | 1.000000 | 1.000000 |
+| alias + embedding | 1.000000 | 1.000000 | 1.000000 |
+
+All arms retrieved every gold code in their top-k pools. A dev-only threshold
+sweep selected `0.7` for ICD-10 embedding selection, while `0.8` remained
+selected for RxNorm. The calibrated embedding and combined arms then tied, but
+did not improve, alias for either terminology. Alias therefore remains the
+simpler production default while the self-hosted arms stay available for
+ablation and future broader terminology data.
 
 An unlabeled CUDA crash/package audit also processed all 100 files from the
 Git-ignored organizer `input.zip`: 100 succeeded, 0 failed, crash rate `0`, and
@@ -234,6 +283,9 @@ commands, known limitations, and hardware assumptions.
 - Terminology coverage is limited to the local fixture tables.
 - Assertion and linking rules are conservative and may miss real-world phrasing
   outside the fixture vocabulary.
+- The US-015 embedding/combined arms reached full retrieval-pool recall but did
+  not improve current internal-dev `candidates_score`; alias remains selected
+  for both ICD-10 and RxNorm until broader licensed terminology/dev data exists.
 - No external APIs or network calls are used during normal inference.
 
 ## Hardware Assumptions
@@ -242,3 +294,9 @@ Neural training and verification target an RTX 3090-class GPU with 24 GB VRAM.
 US-013 was exercised on an NVIDIA GeForce RTX 3090 Ti (24,564 MiB) with a CUDA
 12.8 PyTorch build. Rule inference remains CPU-capable; neural/hybrid inference
 can run on CUDA or CPU but CUDA is the verified path.
+
+US-015 index building was also verified on the RTX 3090 Ti. The repeated CUDA
+build encoded 33 terminology-name rows in 2.538 seconds (76.92 ms per row,
+including model load), with 510,923,264 bytes peak allocated and 522,190,848
+bytes peak reserved Torch VRAM. The selected alias path and optional embedding
+index queries remain CPU-capable after the generated indexes exist locally.

@@ -53,7 +53,7 @@ def test_default_runtime_registry_passes():
     report = evaluate_runtime_constraints(env={})
 
     assert report.passed is True
-    assert report.models_checked == 2
+    assert report.models_checked == 3
     assert report.stages_checked == 4
     assert report.scanned_files >= 1
 

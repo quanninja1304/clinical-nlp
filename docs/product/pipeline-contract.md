@@ -104,6 +104,15 @@ unbounded high-recall list.
 Candidate order does not change set-based scoring, but outputs must remain
 deterministic. Sort by descending score and break ties by code.
 
+Candidate generation supports three explicit local arms: `alias`, `embedding`,
+and `combined`. The deterministic US-007 alias/string matcher remains the
+production default and fallback. US-015 embedding retrieval uses separate
+ICD-10 and RxNorm indexes and feeds the same per-type thresholds and maximum
+candidate counts; `combined` unions both pools before the same deterministic
+selection. Missing or invalid local embedding artifacts must not crash batch
+inference, while strict evaluation must surface the fallback instead of
+silently scoring it as embedding behavior.
+
 ## Batch Submission Contract
 
 Official test input shape:

@@ -9,7 +9,10 @@ from clinical_nlp.batch import (
     run_batch_inference,
 )
 from clinical_nlp.extraction import HybridEntityExtractor, NeuralEntityExtractor
+from clinical_nlp.linking import ALIAS_METHOD, COMBINED_METHOD
+from clinical_nlp.terminology import ICD10, RXNORM
 from clinical_nlp.validation.official_schema import validate_file_payload, validate_submission_package
+from scripts import run_batch_inference as batch_cli
 
 
 class FailingPipeline:
@@ -45,6 +48,13 @@ def test_batch_runner_writes_matching_json_files_and_valid_zip(tmp_path):
     assert report.failed == 0
     assert report.crash_rate == 0.0
     assert report.package_validated is True
+    candidate_linking = report.to_dict()["candidate_linking"]
+    assert candidate_linking["requested_method"] == ALIAS_METHOD
+    assert candidate_linking["effective_method"] == ALIAS_METHOD
+    assert {
+        terminology: details["status"]
+        for terminology, details in candidate_linking["per_terminology"].items()
+    } == {ICD10: "alias", RXNORM: "alias"}
     assert sorted(path.name for path in output_dir.glob("*.json")) == [
         "1.json",
         "2.json",
@@ -162,6 +172,68 @@ def test_pipeline_exposes_strict_neural_and_optional_hybrid_modes():
 def test_pipeline_rejects_unknown_extraction_mode():
     with pytest.raises(ValueError, match="extraction_model"):
         build_default_pipeline(extraction_model="unknown")
+
+
+def test_batch_report_exposes_preflight_fallback_without_linkable_entities(tmp_path):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "1.txt").write_text("", encoding="utf-8")
+    pipeline = build_default_pipeline(
+        candidate_method=COMBINED_METHOD,
+        embedding_model_path=tmp_path / "missing-model",
+        embedding_index_dir=tmp_path / "missing-indexes",
+    )
+
+    report = run_batch_inference(
+        input_dir,
+        output_dir=tmp_path / "output",
+        zip_path=tmp_path / "output.zip",
+        pipeline=pipeline,
+    ).to_dict()["candidate_linking"]
+
+    assert report["requested_method"] == COMBINED_METHOD
+    assert report["effective_method"] == ALIAS_METHOD
+    assert {
+        terminology: details["status"]
+        for terminology, details in report["per_terminology"].items()
+    } == {ICD10: "alias_fallback", RXNORM: "alias_fallback"}
+    assert set(report["fallback_reasons"]) == {ICD10, RXNORM}
+
+
+def test_batch_cli_preserves_per_terminology_fallback_report(tmp_path, capsys):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "1.txt").write_text("", encoding="utf-8")
+
+    returncode = batch_cli.main(
+        [
+            "--input-dir",
+            str(input_dir),
+            "--output-dir",
+            str(tmp_path / "output"),
+            "--zip-path",
+            str(tmp_path / "output.zip"),
+            "--log-path",
+            str(tmp_path / "errors.jsonl"),
+            "--candidate-method",
+            COMBINED_METHOD,
+            "--embedding-model-path",
+            str(tmp_path / "missing-model"),
+            "--embedding-index-root",
+            str(tmp_path / "missing-indexes"),
+            "--skip-runtime-guard",
+            "--no-package-validation",
+        ]
+    )
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)["candidate_linking"]
+
+    assert returncode == 0
+    assert captured.err == ""
+    assert report["requested_method"] == COMBINED_METHOD
+    assert report["effective_method"] == ALIAS_METHOD
+    assert report["per_terminology"][ICD10]["status"] == "alias_fallback"
+    assert report["per_terminology"][RXNORM]["status"] == "alias_fallback"
 
 
 def test_batch_preserves_crlf_in_original_raw_character_offsets(tmp_path):

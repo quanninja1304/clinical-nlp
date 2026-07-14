@@ -15,6 +15,21 @@
       "local_path": "models/us013-neural-ner",
       "parameter_count": 134742539,
       "uses_external_api": false
+    },
+    {
+      "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "source": "Sentence Transformers paraphrase-multilingual-MiniLM-L12-v2 loaded locally through Hugging Face Transformers",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "local_path": "models/us015-multilingual-embedding",
+      "parameter_count": 117653760,
+      "parameter_count_status": "measured_from_strict_offline_local_automodel",
+      "license": "Apache-2.0",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "embedding_dimension": 384,
+      "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+      "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+      "uses_external_api": false
     }
   ],
   "pipeline_stages": [
@@ -45,7 +60,20 @@
     },
     {
       "name": "candidate_linking",
+      "active_mode": "alias",
       "implementation": "clinical_nlp.linking.candidate_set",
+      "supported_modes": [
+        "alias",
+        "embedding",
+        "combined"
+      ],
+      "embedding_model": "us015-paraphrase-multilingual-minilm-l12-v2",
+      "index_algorithm": "exact_cosine_flat",
+      "index_schema_version": "clinical-nlp-embedding-index-v2",
+      "separate_index_paths": {
+        "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+        "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+      },
       "external_api": false,
       "network_required": false,
       "normal_inference_credentials": []
@@ -65,6 +93,7 @@
     "clinical_nlp/linking",
     "clinical_nlp/terminology",
     "clinical_nlp/validation",
+    "scripts/build_embedding_indexes.py",
     "scripts/run_batch_inference.py"
   ],
   "weight_download_credentials": []

@@ -36,6 +36,32 @@ Harness databases/CLI binaries, and generated submission files are local
 artifacts and must not be committed. Small model metadata and exact reproduction
 commands remain tracked.
 
+US-015 uses the Apache-2.0
+`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` encoder pinned at
+revision `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`. A strict-offline local
+AutoModel load measured 117,653,760 parameters and 384-dimensional embeddings
+on the RTX 3090 Ti. The runtime registry records the measured value rather
+than relying on the upstream rounded `0.1B` label.
+
+The public weights may be provisioned once, but index build and query load only
+the local `models/us015-multilingual-embedding/model` directory. The builder
+creates separate ICD-10 and RxNorm `.npz` artifacts using deterministic exact
+cosine flat search; it does not claim a FAISS/HNSW ANN implementation for the
+small fixture. Model files, vectors, index archives, caches, and generated
+build reports are denied by the model directory's `.gitignore`. Only the small
+README and manifests are tracked.
+
+Index schema v2 stores an encoder compatibility fingerprint covering pinned
+weights, tokenizer/config/pooling content, and the encoding contract. Query
+rejects a mismatched encoder, and linker wiring rejects an index whose source
+fingerprint differs from the live terminology rows.
+
+The repeated CUDA build encoded 33 name rows in 2.54 seconds on the NVIDIA
+GeForce RTX 3090 Ti (about 76.92 ms/row including model load), with
+510,923,264 bytes peak allocated and 522,190,848 bytes peak reserved Torch
+VRAM. Both generated archive SHA-256 values were identical across consecutive
+builds.
+
 ## Runtime Constraint Guard
 
 The project must include a guard that exits non-zero when a hard constraint is
