@@ -3,27 +3,6 @@ harness.db
 harness.db-wal
 harness.db-shm
 
-# Local harness/agent operating surface; keep it available locally but do not
-# publish it with the Clinical NLP product repository.
-.codex/
-AGENTS.md
-docs/ARCHITECTURE.md
-docs/CONTEXT_RULES.md
-docs/FEATURE_INTAKE.md
-docs/GLOSSARY.md
-docs/HARNESS*.md
-docs/IMPROVEMENT_PROTOCOL.md
-docs/README.md
-docs/TEST_MATRIX.md
-docs/TOOL_REGISTRY.md
-docs/TRACE_SPEC.md
-docs/decisions/000[1-7]-*.md
-docs/decisions/README.md
-docs/stories/
-docs/templates/
-scripts/README.md
-scripts/schema/
-
 # macOS Finder metadata.
 .DS_Store
 
