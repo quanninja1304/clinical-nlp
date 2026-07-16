@@ -1,0 +1,722 @@
+{
+  "schema_version": "clinical-nlp-private-like-stress-evidence-v1",
+  "story_id": "US-018",
+  "date": "2026-07-16",
+  "implementation_status": "implemented",
+  "benchmark_status": "executed_with_explicit_model_failures",
+  "raw_report_status": "failed",
+  "component_statuses": {
+    "extraction": "completed",
+    "assertions": "failed",
+    "candidates": "partial",
+    "end_to_end": "failed"
+  },
+  "failed_or_invalid_arms": {
+    "assertions_failed": [
+      "gated_llm"
+    ],
+    "candidates_invalid_completed": [
+      "llm"
+    ],
+    "end_to_end_failed": [
+      "rule_llm_alias",
+      "rule_gated_llm_alias"
+    ],
+    "end_to_end_invalid_completed": [
+      "rule_rule_llm_rerank"
+    ]
+  },
+  "commands": [
+    {
+      "command": "./scripts/bin/harness-cli query matrix --numeric",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./scripts/bin/harness-cli query tools --capability gpu --status present",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "no present GPU provider registered; actual lab GPU was verified with nvidia-smi and CUDA execution"
+    },
+    {
+      "command": "nvidia-smi --query-gpu=index,name,driver_version,memory.total,memory.used,memory.free --format=csv,noheader,nounits",
+      "exit_code": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./.conda/bin/python -m pytest tests",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "296 passed in 13.96s on the final rerun"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "6 models, 4 stages, 47 files; no issues or warnings"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "3 references checked, 0 official references, 0 issues"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/build_stress_eval.py",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "10 documents, 70 entities, deterministic fingerprint reproduced"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_stress_eval.py",
+      "exit_code": 0,
+      "status": "passed",
+      "result": "frozen bytes, schema, raw offsets, terminology, ordering, and coverage passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_stress_pipeline.py --all",
+      "exit_code": 1,
+      "status": "report_generated_with_explicit_model_failures",
+      "result": "all available arms attempted on CUDA; the CLI returned nonzero because top-level raw report status was failed"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "status": "passed"
+    }
+  ],
+  "evaluation_attempts": [
+    {
+      "attempt": 1,
+      "status": "interrupted_before_evidence",
+      "reason": "stopped after audit found status and fallback-attribution bugs; no score was retained"
+    },
+    {
+      "attempt": 2,
+      "status": "interrupted_before_evidence",
+      "reason": "active tool execution was interrupted by a new user request; output file remained empty"
+    },
+    {
+      "attempt": 3,
+      "status": "superseded_after_exit_status_audit",
+      "raw_report_status": "failed",
+      "report_size_bytes": 206074,
+      "report_storage": "temporary /tmp report only; the generated runtime report is not committed"
+    },
+    {
+      "attempt": 4,
+      "status": "final_report_generated_with_explicit_failures",
+      "raw_report_status": "failed",
+      "exit_code": 1,
+      "report_size_bytes": 206078,
+      "report_storage": "temporary /tmp report only; the generated runtime report is not committed"
+    }
+  ],
+  "dataset": {
+    "dataset_id": "private-like-synthetic-v1",
+    "root": "data/stress/private_like",
+    "fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "document_count": 10,
+    "file_count": 23,
+    "entity_count": 70,
+    "character_lengths": {
+      "min": 1016,
+      "max": 1195,
+      "mean": 1087.2,
+      "median": 1060.5
+    },
+    "entities_per_type": {
+      "CHẨN_ĐOÁN": 13,
+      "KẾT_QUẢ_XÉT_NGHIỆM": 14,
+      "THUỐC": 17,
+      "TRIỆU_CHỨNG": 12,
+      "TÊN_XÉT_NGHIỆM": 14
+    },
+    "assertions": {
+      "isNegated": 7,
+      "isFamily": 5,
+      "isHistorical": 9
+    },
+    "candidate_gold": {
+      "linkable_entities": 30,
+      "code_assignments": 34,
+      "icd10_entities": 13,
+      "icd10_code_assignments": 17,
+      "rxnorm_entities": 17,
+      "rxnorm_code_assignments": 17
+    },
+    "coverage_by_edge_case_group": {
+      "long_clinical_sections": 6,
+      "negation_hard_cases": 4,
+      "history": 5,
+      "family": 3,
+      "symptom_vs_diagnosis": 5,
+      "lab_name_result_split": 5,
+      "medication_cases": 7,
+      "candidate_linking_hard_cases": 5
+    },
+    "robustness_cases": {
+      "crlf_documents": 1,
+      "unicode_combining_documents": 1,
+      "unicode_variation_selector_documents": 1
+    },
+    "validation": {
+      "frozen_bytes_match_builder": true,
+      "raw_offsets_validated": true,
+      "assertion_order_validated": true,
+      "candidate_order_validated": true,
+      "candidate_terminology_validated": true,
+      "all_official_entity_types_covered": true
+    }
+  },
+  "provenance_and_leakage": {
+    "allowed_sources": [
+      "independently authored synthetic clinical notes",
+      "committed seed/dev/silver pattern families",
+      "tracked local ICD-10/RxNorm terminology tables",
+      "aggregate input.zip length/header/pattern statistics already recorded in the training manifest"
+    ],
+    "input_zip_individual_text_used": false,
+    "input_zip_labels_created_or_used": false,
+    "input_zip_pipeline_outputs_used": false,
+    "public_content_copied": false,
+    "stress_used_for_training": false,
+    "stress_used_for_threshold_or_prompt_tuning": false,
+    "stress_used_for_model_or_config_selection": false,
+    "frozen_before_first_retained_quality_run": true
+  },
+  "implementation": {
+    "dataset_and_validation": "clinical_nlp/evaluation/stress_dataset.py",
+    "extraction": "clinical_nlp/evaluation/stress_extraction.py",
+    "assertions": "clinical_nlp/evaluation/stress_assertions.py",
+    "candidates": "clinical_nlp/evaluation/stress_candidates.py",
+    "end_to_end": "clinical_nlp/evaluation/stress_pipeline.py",
+    "gpu_monitor": "clinical_nlp/evaluation/stress_runtime.py",
+    "builder": "scripts/verify/build_stress_eval.py",
+    "validator": "scripts/verify/check_stress_eval.py",
+    "all_arm_cli": "scripts/verify/eval_stress_pipeline.py",
+    "strict_semantics": {
+      "missing_optional_artifact": "controlled skip with null metrics",
+      "started_model_or_schema_failure": "failure or invalid completed arm; never a skip",
+      "invalid_llm_candidate_document": "empty candidates and ranking for the complete document; no alias/combined substitution",
+      "fixed_candidate_pool": "one immutable combined snapshot shared by cross-encoder and LLM rerankers"
+    }
+  },
+  "runtime": {
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 3090 Ti",
+    "driver_version": "590.44.01",
+    "total_vram_mib": 24564,
+    "before_memory_used_mib": 602,
+    "after_memory_used_mib": 952,
+    "sample_interval_ms": 1000.0,
+    "sample_count": 253,
+    "sampled_peak_memory_used_mib": 10041,
+    "elapsed_seconds": 261.0256933560013,
+    "oom_occurrences": 0,
+    "llm": {
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "parameter_count": 4022468096,
+      "local_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+      "local_files_only": true,
+      "uses_external_api": false,
+      "load_latency_ms": 84444.79240800138
+    }
+  },
+  "extraction": {
+    "official_component": "text_score",
+    "arms": {
+      "rule": {
+        "status": "completed",
+        "text_score": 0.5375478927203065,
+        "micro": {
+          "precision": 0.6417910447761194,
+          "recall": 0.6142857142857143,
+          "f1": 0.6277372262773724,
+          "tp": 43,
+          "fp": 24,
+          "fn": 27
+        },
+        "macro_f1": 0.6083467492260062,
+        "per_type_f1": {
+          "CHẨN_ĐOÁN": 0.8799999999999999,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 0.10526315789473682,
+          "THUỐC": 0.9411764705882353,
+          "TRIỆU_CHỨNG": 0.23529411764705885,
+          "TÊN_XÉT_NGHIỆM": 0.88
+        },
+        "false_positives_by_type": {
+          "CHẨN_ĐOÁN": 1,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 4,
+          "THUỐC": 1,
+          "TRIỆU_CHỨNG": 18,
+          "TÊN_XÉT_NGHIỆM": 0
+        },
+        "false_negatives_by_type": {
+          "CHẨN_ĐOÁN": 2,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 13,
+          "THUỐC": 1,
+          "TRIỆU_CHỨNG": 8,
+          "TÊN_XÉT_NGHIỆM": 3
+        },
+        "boundary_errors": 8,
+        "type_confusion_matrix_sparse": {
+          "CHẨN_ĐOÁN -> TRIỆU_CHỨNG": 1
+        },
+        "document_latency_p50_ms": 1.2138610036345199,
+        "document_latency_p95_ms": 4.3633030145429075
+      },
+      "neural": {
+        "status": "completed",
+        "text_score": 0.18359375,
+        "micro": {
+          "precision": 0.1839080459770115,
+          "recall": 0.22857142857142856,
+          "f1": 0.20382165605095545,
+          "tp": 16,
+          "fp": 71,
+          "fn": 54
+        },
+        "macro_f1": 0.1838097713097713,
+        "per_type_f1": {
+          "CHẨN_ĐOÁN": 0.0625,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 0.0,
+          "THUỐC": 0.6486486486486486,
+          "TRIỆU_CHỨNG": 0.05405405405405406,
+          "TÊN_XÉT_NGHIỆM": 0.15384615384615383
+        },
+        "false_positives_by_type": {
+          "CHẨN_ĐOÁN": 18,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 11,
+          "THUỐC": 8,
+          "TRIỆU_CHỨNG": 24,
+          "TÊN_XÉT_NGHIỆM": 10
+        },
+        "false_negatives_by_type": {
+          "CHẨN_ĐOÁN": 12,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 14,
+          "THUỐC": 5,
+          "TRIỆU_CHỨNG": 11,
+          "TÊN_XÉT_NGHIỆM": 12
+        },
+        "boundary_errors": 27,
+        "type_confusion_matrix_sparse": {
+          "CHẨN_ĐOÁN -> TRIỆU_CHỨNG": 2
+        },
+        "model_load_latency_ms": 5873.555420985213,
+        "document_latency_p50_ms": 4.356611505500041,
+        "document_latency_p95_ms": 11.76659599877894,
+        "peak_vram_bytes": 564039168
+      },
+      "rule_neural_hybrid": {
+        "status": "completed",
+        "text_score": 0.39805555555555555,
+        "micro": {
+          "precision": 0.4215686274509804,
+          "recall": 0.6142857142857143,
+          "f1": 0.5,
+          "tp": 43,
+          "fp": 59,
+          "fn": 27
+        },
+        "macro_f1": 0.4886421905776744,
+        "per_type_f1": {
+          "CHẨN_ĐOÁN": 0.5945945945945945,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 0.07407407407407408,
+          "THUỐC": 0.8648648648648648,
+          "TRIỆU_CHỨNG": 0.2,
+          "TÊN_XÉT_NGHIỆM": 0.7096774193548386
+        },
+        "false_positives_by_type": {
+          "CHẨN_ĐOÁN": 13,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 12,
+          "THUỐC": 4,
+          "TRIỆU_CHỨNG": 24,
+          "TÊN_XÉT_NGHIỆM": 6
+        },
+        "false_negatives_by_type": {
+          "CHẨN_ĐOÁN": 2,
+          "KẾT_QUẢ_XÉT_NGHIỆM": 13,
+          "THUỐC": 1,
+          "TRIỆU_CHỨNG": 8,
+          "TÊN_XÉT_NGHIỆM": 3
+        },
+        "boundary_errors": 15,
+        "type_confusion_matrix_sparse": {
+          "CHẨN_ĐOÁN -> TRIỆU_CHỨNG": 1
+        },
+        "merge_latency_p50_ms": 0.21191000996623188,
+        "merge_latency_p95_ms": 0.3388439945410937
+      }
+    },
+    "comparison": {
+      "neural_improved_rule_documents": [],
+      "hybrid_improved_rule_documents": [],
+      "neural_degraded_rule_documents": [
+        "stress-001",
+        "stress-002",
+        "stress-003",
+        "stress-004",
+        "stress-005",
+        "stress-006",
+        "stress-007",
+        "stress-008",
+        "stress-009",
+        "stress-010"
+      ],
+      "hybrid_degraded_rule_documents": [
+        "stress-001",
+        "stress-002",
+        "stress-003",
+        "stress-004",
+        "stress-005",
+        "stress-006",
+        "stress-007",
+        "stress-008",
+        "stress-009",
+        "stress-010"
+      ]
+    }
+  },
+  "assertions": {
+    "evaluation_scope": "gold spans with gold assertions and candidates cleared from predictor input",
+    "arms": {
+      "rule": {
+        "status": "completed",
+        "official_assertions_score": 0.85,
+        "eligible_assertions_score": 0.75,
+        "eligible_exact_match_rate": 0.7142857142857143,
+        "eligible_micro_f1": 0.5625,
+        "per_label_f1": {
+          "isNegated": 1.0,
+          "isFamily": 0.4444444444444445,
+          "isHistorical": 0.0
+        }
+      },
+      "llm": {
+        "status": "completed",
+        "official_assertions_score": 0.9142857142857143,
+        "eligible_assertions_score": 0.8571428571428571,
+        "eligible_exact_match_rate": 0.7857142857142857,
+        "eligible_micro_f1": 0.7906976744186046,
+        "per_label_f1": {
+          "isNegated": 0.7999999999999999,
+          "isFamily": 1.0,
+          "isHistorical": 0.6666666666666666
+        },
+        "llm_calls": 10,
+        "valid_responses": 10,
+        "invalid_responses": 0,
+        "batch_id_integrity_failures": 0,
+        "latency_p50_ms": 1638.396588008618,
+        "latency_p95_ms": 2031.0779559949879,
+        "peak_vram_bytes": 8231226880
+      },
+      "gated_llm": {
+        "status": "failed",
+        "reason_code": "llm_assertion_execution_failed",
+        "error_type": "AssertionFallbackError",
+        "quality_metrics": null,
+        "llm_calls_before_failure": 2,
+        "valid_responses": 1,
+        "invalid_responses": 1,
+        "schema_failures": 1,
+        "batch_id_integrity_failures": 0,
+        "selected_entities": 7,
+        "configured_invocation_rate": 0.16666666666666666,
+        "latency_p50_ms": 880.2755119977519,
+        "latency_p95_ms": 5135.150089015951,
+        "peak_vram_bytes": 8204140032,
+        "fallback_quality_attributed_to_arm": false
+      }
+    },
+    "improvement_and_degradation": {
+      "llm_improved_over_rule": "eligible score +0.107143; family F1 +0.555556; historical F1 +0.666667",
+      "llm_degraded_rule": "negation F1 fell from 1.0 to 0.8",
+      "gated_llm": "strict JSON failure prevented honest quality scoring"
+    }
+  },
+  "candidates": {
+    "evaluation_scope": "gold spans; ICD-10 and RxNorm reported separately",
+    "fixed_combined_pool_fingerprint_sha256": "c18ed7a7edff4dabfcf44537fd0429f2fe98a252aeaf570e7a24d00625126e52",
+    "fixed_pool_immutable": true,
+    "same_pool_for_cross_encoder_and_llm": true,
+    "arms": {
+      "alias": {
+        "status": "completed",
+        "acceptance_passed": true,
+        "candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_ranking": {
+          "recall_at_1": 0.7647058823529411,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "rxnorm_ranking": {
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "latency_p50_ms": 0.19747398619074374,
+        "latency_p95_ms": 1.398811989929527
+      },
+      "embedding": {
+        "status": "completed",
+        "acceptance_passed": true,
+        "candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_ranking": {
+          "recall_at_1": 0.7647058823529411,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "rxnorm_ranking": {
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "latency_p50_ms": 17.511611498775892,
+        "latency_p95_ms": 541.6632510023192
+      },
+      "combined": {
+        "status": "completed",
+        "acceptance_passed": true,
+        "candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_ranking": {
+          "recall_at_1": 0.7647058823529411,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "rxnorm_ranking": {
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 1.0,
+          "ndcg_at_5": 1.0
+        },
+        "latency_p50_ms": 17.789991514291614,
+        "latency_p95_ms": 23.515647975727916
+      },
+      "cross_encoder": {
+        "status": "completed",
+        "acceptance_passed": true,
+        "candidates_score": 0.24019607843137247,
+        "icd10_candidates_score": 0.16666666666666666,
+        "rxnorm_candidates_score": 0.3137254901960785,
+        "icd10_ranking": {
+          "recall_at_1": 0.23529411764705882,
+          "recall_at_3": 0.7647058823529411,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 0.6025641025641024,
+          "ndcg_at_5": 0.7259396648983516
+        },
+        "rxnorm_ranking": {
+          "recall_at_1": 0.17647058823529413,
+          "recall_at_3": 0.9411764705882353,
+          "recall_at_5": 1.0,
+          "mrr_at_5": 0.5215686274509804,
+          "ndcg_at_5": 0.6431935785768355
+        },
+        "latency_p50_ms": 20.86780899844598,
+        "latency_p95_ms": 154.30126199498773,
+        "peak_vram_bytes": 9016224768
+      },
+      "llm": {
+        "status": "completed",
+        "acceptance_passed": false,
+        "candidates_score": 0.6029411764705882,
+        "icd10_candidates_score": 0.5588235294117647,
+        "rxnorm_candidates_score": 0.6470588235294118,
+        "icd10_ranking": {
+          "recall_at_1": 0.5294117647058824,
+          "recall_at_3": 0.6470588235294118,
+          "recall_at_5": 0.6470588235294118,
+          "mrr_at_5": 0.6923076923076923,
+          "ndcg_at_5": 0.6923076923076923
+        },
+        "rxnorm_ranking": {
+          "recall_at_1": 0.6470588235294118,
+          "recall_at_3": 0.6470588235294118,
+          "recall_at_5": 0.6470588235294118,
+          "mrr_at_5": 0.6470588235294118,
+          "ndcg_at_5": 0.6470588235294118
+        },
+        "valid_responses": 7,
+        "invalid_responses": 3,
+        "candidate_id_integrity_failures": 2,
+        "invalid_json_responses": 1,
+        "invalid_document_action": "empty candidates and ranking; no fallback",
+        "latency_p50_ms": 1779.981385494466,
+        "latency_p95_ms": 3265.164885990089,
+        "peak_vram_bytes": 8879566848
+      }
+    }
+  },
+  "end_to_end": {
+    "baseline": "rule_rule_alias",
+    "single_change_arms": true,
+    "actual_extracted_spans": true,
+    "shared_reranker_pool_fingerprint_sha256": "7854b4927583f83e56a84e209516e1444fa89099db6609d8be6f8d781329d132",
+    "official_scores": {
+      "rule_rule_alias": {
+        "status": "completed",
+        "text_score": 0.5375478927203065,
+        "assertions_score": 0.46551724137931033,
+        "candidates_score": 0.5824175824175825,
+        "final_score": 0.533886573196918
+      },
+      "neural_rule_alias": {
+        "status": "completed",
+        "text_score": 0.18359375,
+        "assertions_score": 0.15625,
+        "candidates_score": 0.21212121212121213,
+        "final_score": 0.18680160984848487
+      },
+      "hybrid_rule_alias": {
+        "status": "completed",
+        "text_score": 0.39805555555555555,
+        "assertions_score": 0.3541666666666667,
+        "candidates_score": 0.4435483870967742,
+        "final_score": 0.4030860215053763
+      },
+      "rule_llm_alias": {
+        "status": "failed",
+        "reason_code": "assertion_arm_failed",
+        "official_scores": null,
+        "fallback_quality_attributed": false
+      },
+      "rule_gated_llm_alias": {
+        "status": "failed",
+        "reason_code": "assertion_arm_failed",
+        "official_scores": null,
+        "fallback_quality_attributed": false
+      },
+      "rule_rule_embedding": {
+        "status": "completed",
+        "text_score": 0.5375478927203065,
+        "assertions_score": 0.46551724137931033,
+        "candidates_score": 0.5824175824175825,
+        "final_score": 0.533886573196918
+      },
+      "rule_rule_combined": {
+        "status": "completed",
+        "text_score": 0.5375478927203065,
+        "assertions_score": 0.46551724137931033,
+        "candidates_score": 0.5824175824175825,
+        "final_score": 0.533886573196918
+      },
+      "rule_rule_cross_encoder": {
+        "status": "completed",
+        "text_score": 0.5375478927203065,
+        "assertions_score": 0.46551724137931033,
+        "candidates_score": 0.31541218637992835,
+        "final_score": 0.4270844147818564
+      },
+      "rule_rule_llm_rerank": {
+        "status": "completed_invalid",
+        "acceptance_passed": false,
+        "text_score": 0.5375478927203065,
+        "assertions_score": 0.46551724137931033,
+        "candidates_score": 0.24175824175824176,
+        "final_score": 0.39762283693318173,
+        "valid_responses": 0,
+        "invalid_responses": 10,
+        "invalid_document_action": "empty candidates for the complete document; no fallback"
+      }
+    }
+  },
+  "failure_analysis": {
+    "rule_appears_robust_enough": false,
+    "rule_appears_biased_and_brittle": true,
+    "top_rule_failure_patterns": [
+      "lab-result extraction: F1 0.105263 with 13 false negatives",
+      "symptom extraction: F1 0.235294 with 18 false positives and 8 false negatives",
+      "eight boundary errors, including the combining-mark/raw-offset stress case",
+      "rule assertion historical F1 0.0 and family F1 0.444444"
+    ],
+    "neural_or_hybrid_improvements_over_rule": [],
+    "neural_or_hybrid_degradations": [
+      "neural text_score fell by 0.353954 and degraded every stress document",
+      "hybrid text_score fell by 0.139492 and degraded every stress document",
+      "hybrid preserved rule recall but added 35 false positives"
+    ],
+    "llm_assertion_findings": [
+      "pure LLM improved eligible assertion score and family/history F1 on gold spans",
+      "pure LLM degraded negation F1 from 1.0 to 0.8",
+      "gated and end-to-end assertion variants produced strict JSON failures, so no fallback quality was reported"
+    ],
+    "candidate_findings": [
+      "embedding and combined tied alias and therefore supplied no evidence for promotion",
+      "cross-encoder degraded candidates_score for both ICD-10 and RxNorm",
+      "LLM rerank had schema/identifier failures and degraded alias after invalid-document penalties"
+    ],
+    "candidate_end_to_end_case_deltas": {
+      "embedding_improved_documents": [],
+      "combined_improved_documents": [],
+      "cross_encoder_improved_documents": [],
+      "cross_encoder_degraded_documents": [
+        "stress-001",
+        "stress-002",
+        "stress-003",
+        "stress-004",
+        "stress-006",
+        "stress-007",
+        "stress-008",
+        "stress-009",
+        "stress-010"
+      ],
+      "llm_rerank_improved_documents": [],
+      "llm_rerank_degraded_documents": [
+        "stress-001",
+        "stress-002",
+        "stress-003",
+        "stress-004",
+        "stress-006",
+        "stress-007",
+        "stress-008",
+        "stress-009",
+        "stress-010"
+      ],
+      "note": "stress-005 tied because rule extraction supplied no additional linkable candidate credit to rerank"
+    }
+  },
+  "recommendations": {
+    "production_defaults": {
+      "extraction": "rule",
+      "assertions": "rule",
+      "candidate_linking": "alias",
+      "changed_by_stress_result": false
+    },
+    "us016": "calibrate assertion confidence on new document-disjoint data; investigate pure-LLM family/history gains and strict JSON reliability, but do not tune the 0.8 gate on this stress set",
+    "revisit_us013": "create independent long-note, lab-result, symptom, and Unicode raw-offset training/dev examples; retrain and evaluate without using the frozen stress corpus",
+    "candidate_reranking": "retain embedding, combined, cross-encoder, and LLM rerank as lab ablations; keep alias until broader independent data shows a valid improvement",
+    "stress_set_policy": "do not modify labels, prompts, thresholds, weights, or selected modes in response to these ten notes"
+  },
+  "artifact_exclusions": {
+    "model_weights_or_checkpoints_committed": false,
+    "embedding_or_reranker_indexes_committed": false,
+    "model_cache_committed": false,
+    ".conda_committed": false,
+    "harness_db_committed": false,
+    "harness_cli_binary_committed": false,
+    "input_zip_committed": false,
+    "output_or_output_zip_committed": false,
+    "generated_full_runtime_report_committed": false,
+    "unrelated_harness_installer_files_committed": false,
+    "binary_artifacts_committed": false
+  }
+}

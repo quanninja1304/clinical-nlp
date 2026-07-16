@@ -21,41 +21,468 @@
     "terminology_root": "data/terminology/minimal",
     "icd10_terms": "data/terminology/minimal/icd10_terms.tsv",
     "rxnorm_terms": "data/terminology/minimal/rxnorm_terms.tsv",
-    "aliases": "data/terminology/minimal/aliases.tsv"
+    "aliases": "data/terminology/minimal/aliases.tsv",
+    "cross_encoder_training_config": "data/training/configs/cross_encoder_training.json",
+    "llm_adapter_evaluation_config": "data/training/configs/llm_adapter_evaluation.json",
+    "stress_evaluation_config": "data/training/configs/stress_evaluation.json",
+    "pareto_selection_config": "data/training/configs/pareto_selection.json",
+    "stress_evaluation_root": "data/stress/private_like",
+    "stress_evaluation_manifest": "data/stress/private_like/manifest.json",
+    "stress_evaluation_distribution": "data/stress/private_like/distribution.json",
+    "stress_evaluation_fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "stress_evaluation_policy": "frozen evaluation-only; no training, tuning, prompt selection, threshold selection, or model selection; input.zip contributes aggregate structure statistics only"
   },
   "model": {
     "registry": "configs/runtime_constraints.json",
-    "name": "rule-based-clinical-nlp-baseline",
-    "source": "project-local deterministic rules",
-    "local_path": "clinical_nlp",
-    "parameter_count": 0,
-    "weights_required": false,
+    "active_extraction_mode": "rule",
+    "active_extraction_implementation": "clinical_nlp.extraction.rule_based",
+    "supported_extraction_modes": [
+      "rule",
+      "neural",
+      "rule_neural_hybrid"
+    ],
+    "mode_implementations": {
+      "rule": "clinical_nlp.extraction.rule_based",
+      "neural": "clinical_nlp.extraction.neural",
+      "rule_neural_hybrid": "clinical_nlp.extraction.hybrid"
+    },
+    "benchmark_decision": {
+      "metric": "official score simulator text_score",
+      "selected_mode": "rule",
+      "neural_underperforms_rule": true,
+      "scores": {
+        "rule": 1.0,
+        "neural": 0.13333333333333333,
+        "rule_neural_hybrid": 0.8181818181818182
+      }
+    },
+    "entries": [
+      {
+        "role": "fallback_ablation_baseline",
+        "name": "rule-based-clinical-nlp-baseline",
+        "model_name": "rule-based-clinical-nlp-baseline",
+        "source": "project-local deterministic rules",
+        "local_path": "clinical_nlp",
+        "parameter_count": 0,
+        "uses_external_api": false,
+        "weights_required": false,
+        "weights_committed": false
+      },
+      {
+        "role": "neural_ner",
+        "name": "us013-multilingual-distilbert-ner",
+        "model_name": "distilbert-base-multilingual-cased",
+        "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+        "local_path": "models/us013-neural-ner",
+        "metadata_path": "models/us013-neural-ner/manifest.json",
+        "parameter_count": 134742539,
+        "parameter_count_status": "measured_from_us013_checkpoint",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "weight_provisioning": "train locally; generated weights and caches are intentionally excluded from git"
+      },
+      {
+        "role": "embedding_retrieval",
+        "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+        "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+        "license": "Apache-2.0",
+        "source": "Sentence Transformers paraphrase-multilingual-MiniLM-L12-v2 loaded locally through Hugging Face Transformers",
+        "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "local_path": "models/us015-multilingual-embedding",
+        "metadata_path": "models/us015-multilingual-embedding/manifest.json",
+        "parameter_count": 117653760,
+        "parameter_count_status": "measured_from_strict_offline_local_automodel",
+        "embedding_dimension": 384,
+        "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "indexes_committed": false,
+        "normal_inference_network_required": false,
+        "index_algorithm": "exact_cosine_flat",
+        "index_schema_version": "clinical-nlp-embedding-index-v2",
+        "weight_provisioning": "download the pinned public revision once; local weights, caches, and generated ICD-10/RxNorm indexes are intentionally excluded from git"
+      },
+      {
+        "role": "candidate_pool_cross_encoder_reranker",
+        "name": "us017-multilingual-minilm-cross-encoder",
+        "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+        "base_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+        "license": "Apache-2.0",
+        "source": "US-017 sequence-classification head fine-tuned locally from the pinned US-015 multilingual MiniLM base",
+        "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "local_path": "models/us017-cross-encoder",
+        "metadata_path": "models/us017-cross-encoder/manifest.json",
+        "checkpoint_path": "models/us017-cross-encoder/checkpoint-final",
+        "parameter_count": 117654145,
+        "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "normal_inference_network_required": false,
+        "pool_method": "combined",
+        "weight_provisioning": "fine-tune locally from the pinned US-015 base; generated checkpoint, tokenizer copy, training report, and caches are excluded from Git"
+      },
+      {
+        "role": "llm_assertion_fallback_small",
+        "name": "us014-qwen3-4b-instruct-2507",
+        "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+        "license": "Apache-2.0",
+        "source": "Pinned public Qwen3-4B-Instruct-2507 checkpoint loaded from local files for non-thinking assertion fallback and rerank evaluation",
+        "source_url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+        "local_path": "models/us014-self-hosted-llm",
+        "metadata_path": "models/us014-self-hosted-llm/manifest.json",
+        "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+        "parameter_count": 4022468096,
+        "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+        "non_thinking_mode": "native_non_thinking_only",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "normal_inference_network_required": false,
+        "weight_provisioning": "download the pinned public revision once; base weights, tokenizer files, caches, and generated runtime reports are excluded from Git"
+      },
+      {
+        "role": "llm_quality_ceiling",
+        "name": "us014-qwen3-8b-quality-ceiling",
+        "model_name": "Qwen/Qwen3-8B",
+        "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+        "license": "Apache-2.0",
+        "source": "Pinned public Qwen3-8B checkpoint loaded from local files with thinking disabled; quality-ceiling benchmark only",
+        "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+        "local_path": "models/us014-self-hosted-llm",
+        "metadata_path": "models/us014-self-hosted-llm/manifest.json",
+        "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-8b",
+        "parameter_count": 8190735360,
+        "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+        "non_thinking_mode": "chat_template_enable_thinking_false_required",
+        "uses_external_api": false,
+        "weights_required": true,
+        "weights_committed": false,
+        "normal_inference_network_required": false,
+        "weight_provisioning": "download the pinned public revision once for the ceiling run; base weights, tokenizer files, caches, and generated runtime reports are excluded from Git"
+      }
+    ],
+    "assertion_prediction": {
+      "active_mode": "rule",
+      "supported_modes": [
+        "rule",
+        "llm",
+        "gated_llm"
+      ],
+      "implementation": "clinical_nlp.assertions.rule_based",
+      "llm_fallback_implementation": "clinical_nlp.assertions.fallback",
+      "llm_adapter_implementation": "clinical_nlp.llm.adapter",
+      "small_model": "us014-qwen3-4b-instruct-2507",
+      "quality_ceiling_model": "us014-qwen3-8b-quality-ceiling",
+      "one_request_per_document": true,
+      "initial_confidence_threshold": 0.8,
+      "final_threshold_owner": "US-016",
+      "strict_json_required": true,
+      "exact_batch_id_integrity_required": true,
+      "invalid_response_action": "atomic_rule_baseline_fallback",
+      "benchmark_decision": {
+        "metric": "official score simulator assertions_score",
+        "primary_split": "dev",
+        "scores": {
+          "rule": 1.0,
+          "qwen3_4b_llm": 0.9444444444444444,
+          "qwen3_4b_gated_llm": 1.0,
+          "qwen3_8b_llm": 0.9444444444444444,
+          "qwen3_8b_gated_llm": 1.0
+        },
+        "seed_plus_dev_small_model": {
+          "rule": 1.0,
+          "llm": 0.9615384615384616,
+          "gated_llm": 1.0,
+          "gated_fallback_invocation_rate": 0.14285714285714285
+        },
+        "selected_mode": "rule",
+        "retained_llm": "us014-qwen3-4b-instruct-2507",
+        "retained_llm_role": "confidence_gated_lab_ablation_only",
+        "quality_ceiling_selected": false,
+        "selection_reason": "Rule is perfect on the current fixture; 4B and 8B pure quality tied, while 4B loaded faster and used approximately half the peak VRAM."
+      }
+    },
+    "candidate_linking": {
+      "active_mode": "alias",
+      "supported_modes": [
+        "alias",
+        "embedding",
+        "combined",
+        "cross_encoder"
+      ],
+      "implementation": "clinical_nlp.linking.candidate_set",
+      "reranker_implementation": "clinical_nlp.linking.cross_encoder",
+      "llm_reranker_implementation": "clinical_nlp.llm.reranking",
+      "llm_reranker_model": "us014-qwen3-4b-instruct-2507",
+      "llm_reranker_role": "fixed_pool_benchmark_only",
+      "active_reranker": "none",
+      "cross_encoder_pool_method": "combined",
+      "cross_encoder_training": "scripts/train_cross_encoder.py",
+      "index_builder": "scripts/build_embedding_indexes.py",
+      "index_schema_version": "clinical-nlp-embedding-index-v2",
+      "separate_indexes": {
+        "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+        "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+      },
+      "benchmark_decision": {
+        "metric": "official score simulator candidates_score",
+        "selected_by_terminology": {
+          "icd10": "alias",
+          "rxnorm": "alias"
+        },
+        "scores": {
+          "alias": 1.0,
+          "embedding": 1.0,
+          "combined": 1.0
+        },
+        "embedding_thresholds": {
+          "icd10": 0.7,
+          "rxnorm": 0.8
+        },
+        "selection_reason": "embedding and combined tied but did not improve alias on internal dev; keep the simpler local alias default",
+        "official_test_usage": "forbidden"
+      },
+      "us017_reranking_benchmark": {
+        "dataset": "data/training/splits/dev.jsonl",
+        "retrieval_pool_method": "combined",
+        "official_test_usage": "forbidden",
+        "metric": "official score simulator candidates_score",
+        "scores": {
+          "alias": {
+            "overall": 1.0,
+            "icd10": 1.0,
+            "rxnorm": 1.0
+          },
+          "combined": {
+            "overall": 1.0,
+            "icd10": 1.0,
+            "rxnorm": 1.0
+          },
+          "cross_encoder": {
+            "overall": 0.8333333333333333,
+            "icd10": 0.6666666666666666,
+            "rxnorm": 0.3333333333333333
+          },
+          "llm": {
+            "overall": 1.0,
+            "icd10": 1.0,
+            "rxnorm": 1.0
+          },
+          "ensemble": null
+        },
+        "ranking": {
+          "icd10": {
+            "recall_at_1": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.75,
+            "ndcg_at_5": 0.8154648767857288
+          },
+          "rxnorm": {
+            "recall_at_1": 1.0,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          }
+        },
+        "llm_ranking": {
+          "icd10": {
+            "recall_at_1": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          },
+          "rxnorm": {
+            "recall_at_1": 1.0,
+            "recall_at_3": 1.0,
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "ndcg_at_5": 1.0
+          }
+        },
+        "shared_pool_fingerprint_sha256": "6b8aade50d9733ca61ff771c2234ff52b5dacf8233695924180993b506fc697e",
+        "selected_by_terminology": {
+          "icd10": "alias",
+          "rxnorm": "alias"
+        },
+        "selection_reason": "The 4B LLM improved over the cross-encoder but only tied alias at materially higher latency and VRAM; retain alias as production default and both neural rerankers as local ablations.",
+        "llm_comparison_status": "verified",
+        "ensemble_status": "not_selected_no_post_hoc_dev_ensemble"
+      }
+    },
     "normal_inference_network_required": false
   },
   "thresholds": {
     "selected": "configs/tuning/selected_thresholds.json",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "selected_configuration": "A",
     "tuned_on": "data/training/splits/dev.jsonl",
-    "official_test_usage": "forbidden"
+    "official_test_usage": "forbidden",
+    "stress_evaluation_usage": "diagnostic_only_not_tuning_or_selection",
+    "assertion_llm_confidence_threshold": 0.8,
+    "assertion_threshold_active_in_selected_configuration": false,
+    "extraction_thresholds_active_in_selected_configuration": false,
+    "selection_evidence": "docs/stories/epics/E01-clinical-nlp-core/US-016-threshold-pareto-evidence.json"
+  },
+  "stress_evaluation": {
+    "story": "US-018",
+    "evidence": "docs/stories/epics/E01-clinical-nlp-core/US-018-private-like-stress-evaluation-evidence.json",
+    "dataset_fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "documents": 10,
+    "entities": 70,
+    "frozen_before_evaluation": true,
+    "used_for_training": false,
+    "used_for_tuning_or_model_selection": false,
+    "public_test_labels_or_predictions_used": false,
+    "strict_fallback_policy": "missing optional artifacts are skips; started model/schema/runtime failures never inherit baseline quality",
+    "execution": {
+      "status": "executed_with_explicit_model_failures",
+      "raw_report_status": "failed",
+      "component_statuses": {
+        "extraction": "completed",
+        "assertions": "failed",
+        "candidates": "partial",
+        "end_to_end": "failed"
+      },
+      "failed_or_invalid_arms": {
+        "assertions_failed": [
+          "gated_llm"
+        ],
+        "candidates_invalid_completed": [
+          "llm"
+        ],
+        "end_to_end_failed": [
+          "rule_llm_alias",
+          "rule_gated_llm_alias"
+        ],
+        "end_to_end_invalid_completed": [
+          "rule_rule_llm_rerank"
+        ]
+      },
+      "device": "cuda",
+      "elapsed_seconds": 261.0256933560013,
+      "sampled_peak_gpu_memory_mib": 10041,
+      "oom_occurrences": 0
+    },
+    "extraction_text_score": {
+      "rule": 0.5375478927203065,
+      "neural": 0.18359375,
+      "rule_neural_hybrid": 0.39805555555555555
+    },
+    "assertion_eligible_score": {
+      "rule": 0.75,
+      "llm": 0.8571428571428571,
+      "gated_llm": null
+    },
+    "candidate_score": {
+      "alias": 1.0,
+      "embedding": 1.0,
+      "combined": 1.0,
+      "cross_encoder": 0.24019607843137247,
+      "llm_invalid_response_penalized": 0.6029411764705882
+    },
+    "end_to_end_final_score": {
+      "rule_rule_alias": 0.533886573196918,
+      "neural_rule_alias": 0.18680160984848487,
+      "hybrid_rule_alias": 0.4030860215053763,
+      "rule_rule_embedding": 0.533886573196918,
+      "rule_rule_combined": 0.533886573196918,
+      "rule_rule_cross_encoder": 0.4270844147818564,
+      "rule_rule_llm_rerank_invalid": 0.39762283693318173,
+      "rule_llm_alias": null,
+      "rule_gated_llm_alias": null
+    },
+    "decision": "stress reveals rule brittleness, but neural/hybrid and rerankers do not justify promotion; keep rule/rule/alias defaults and use independent data for US-016 and US-013 follow-up"
   },
   "commands": {
     "setup": "python -m pip install -r requirements.txt",
+    "train_ner": "python scripts/train_ner.py",
+    "train_cross_encoder": "python scripts/train_cross_encoder.py --device cuda",
+    "validate_cross_encoder_training": "python scripts/train_cross_encoder.py --validate-only",
+    "eval_rule_ner": "python scripts/verify/eval_extraction.py --model rule",
+    "eval_neural_ner": "python scripts/verify/eval_extraction.py --model neural",
+    "eval_hybrid_ner": "python scripts/verify/eval_extraction.py --model rule_neural_hybrid",
+    "benchmark_ner_ablation": "python scripts/verify/benchmark_ner_ablation.py --device cuda",
+    "build_embedding_indexes": "python scripts/build_embedding_indexes.py --model-path models/us015-multilingual-embedding/model --output-dir models/us015-multilingual-embedding/indexes --device cuda",
+    "eval_candidate_alias": "python scripts/verify/eval_candidate_linking.py --method alias",
+    "eval_candidate_embedding": "python scripts/verify/eval_candidate_linking.py --method embedding",
+    "eval_candidate_combined": "python scripts/verify/eval_candidate_linking.py --method combined",
+    "eval_candidate_cross_encoder": "python scripts/verify/eval_candidate_linking.py --method cross_encoder",
+    "eval_llm_vs_cross_encoder": "python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
+    "calibrate_cross_encoder": "python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda",
+    "benchmark_cross_encoder": "python scripts/verify/benchmark_cross_encoder.py --device cuda",
+    "eval_assertions_rule": "python scripts/verify/eval_assertions.py --method rule",
+    "eval_assertions_llm": "python scripts/verify/eval_assertions.py --method llm",
+    "eval_assertions_gated_llm": "python scripts/verify/eval_assertions.py --method gated_llm",
+    "eval_llm_adapter_benchmark": "python scripts/verify/eval_llm_adapter_benchmark.py",
+    "measure_llm_pipeline_coresidency": "python scripts/verify/measure_pipeline_coresidency_vram.py",
+    "check_llm_leakage": "python scripts/verify/check_test_set_leakage.py --scope llm_adapter",
+    "check_us014": "python scripts/verify/check_us014.py --device cuda",
+    "check_us017": "python scripts/verify/check_us017.py --device cuda",
+    "calibrate_embedding_thresholds": "python scripts/verify/calibrate_embedding_thresholds.py",
+    "check_candidate_leakage": "python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
+    "check_us015": "python scripts/verify/check_us015.py",
+    "build_stress_evaluation": "./.conda/bin/python scripts/verify/build_stress_eval.py",
+    "check_stress_evaluation": "./.conda/bin/python scripts/verify/check_stress_eval.py",
+    "check_stress_leakage": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval",
+    "check_tuning_leakage": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope tuning",
+    "eval_stress_pipeline": "./.conda/bin/python scripts/verify/eval_stress_pipeline.py --all",
+    "compare_pareto_configurations": "./.conda/bin/python scripts/verify/compare_pareto_configurations.py",
     "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
     "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
     "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
-    "error_analysis": "python scripts/verify/error_analysis_report.py",
-    "batch_inference": "python scripts/run_batch_inference.py --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
+    "error_analysis": "python scripts/verify/error_analysis_report.py --pipeline final",
+    "batch_inference": "python scripts/run_batch_inference.py --production-config configs/tuning/selected_thresholds.json --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
     "package_validation": "python scripts/verify/check_submission_package.py output.zip --input-dir test/input",
     "rehearsal": "python scripts/verify/check_reproducibility_package.py"
   },
   "known_limitations": [
-    "Deterministic rule-based baseline only; no trained neural model.",
+    "The committed repository contains neural model metadata but excludes generated weights and checkpoints.",
+    "The registered neural checkpoint has 134,742,539 measured parameters.",
+    "The registered multilingual embedding model has 117,653,760 measured parameters; its weights and generated exact-cosine indexes are excluded from Git.",
+    "The US-017 sequence-pair classifier has 117,654,145 measured parameters; its generated checkpoint and tokenizer copy are excluded from Git.",
+    "US-014 registers a 4,022,468,096-parameter non-thinking fallback candidate and an 8,190,735,360-parameter non-thinking quality ceiling; both public checkpoints, tokenizer assets, and caches are excluded from Git.",
+    "US-014 executed both LLM sizes, strict assertion/reranking evaluations, and selected-4B full-pipeline co-residency; rule assertions and alias candidate linking remain active defaults because neither LLM arm improved the perfect current baselines.",
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
-    "No external APIs or normal-inference network calls."
+    "No external APIs or normal-inference network calls.",
+    "The frozen US-018 corpus has ten synthetic notes and is diagnostic only; it exposed extraction brittleness and invalid LLM responses but is forbidden for training, prompt/threshold tuning, or model selection.",
+    "US-016 selects versioned Configuration A (rule/rule/alias). Gated and broad LLM paths remain lab-only because they add latency, VRAM, local-weight, and strict-output risk without improving the internal-dev final score."
   ],
   "hardware_assumptions": {
-    "normal_inference": "CPU-only",
-    "gpu_required": false,
-    "future_target_gpu": "RTX 3090 24GB for optional future local model work"
+    "training": "RTX 3090-class GPU with 24GB VRAM",
+    "embedding_index_build": "RTX 3090-class GPU with 24GB VRAM; deterministic CPU query is supported after build",
+    "cross_encoder_training": "RTX 3090-class GPU with 24GB VRAM; local CPU inference remains supported",
+    "llm_evaluation": "RTX 3090-class GPU with 24GB VRAM; 4B is the small fallback candidate and 8B is a quality-ceiling benchmark only",
+    "llm_coresidency": "US-013 NER, US-015 embedding, US-017 cross-encoder, and US-014 4B LLM executed together with 9544828416 bytes peak Torch allocation, 10102 MiB sampled nvidia-smi peak, and zero OOM",
+    "llm_measured": {
+      "small_load_latency_ms": 72564.0,
+      "small_peak_vram_bytes": 8114024448,
+      "ceiling_load_latency_ms": 198944.0,
+      "ceiling_peak_vram_bytes": 16459015168
+    },
+    "stress_evaluation": {
+      "gpu": "NVIDIA GeForce RTX 3090 Ti",
+      "driver_version": "590.44.01",
+      "total_vram_mib": 24564,
+      "sampled_peak_vram_mib": 10041,
+      "elapsed_seconds": 261.0256933560013,
+      "llm_load_latency_ms": 84444.79240800138,
+      "oom_occurrences": 0
+    },
+    "normal_inference": "Selected rule mode is CPU-only; neural and hybrid ablations use an RTX 3090-class GPU",
+    "gpu_required_for_neural": true,
+    "verified_gpu": "NVIDIA GeForce RTX 3090 Ti with 24564 MiB",
+    "rule_fallback_cpu_supported": true
   }
 }

@@ -1,0 +1,8 @@
+⚕️ 1. GHI CHÚ HỘI CHẨN CÓ KÝ TỰ UNICODE
+Biểu tượng ở đầu dòng và cách viết tổ hợp trong hồ sơ được giữ nguyên, không chuẩn hóa trước khi tính vị trí. Người bệnh nam 52 tuổi đến vì khát nước nhiều kèm thức dậy đi tiểu ban đêm. Cân nặng giảm khoảng hai kilôgam trong sáu tuần nhưng sinh hoạt vẫn độc lập.
+2. ĐÁNH GIÁ
+Bác sĩ ghi chẩn đoán bằng chuỗi phân rã Unicode: đái tháo đường type 2. Chuỗi này chứa dấu kết hợp sau nguyên âm, vì vậy offset phải được tính trên văn bản thô chứ không dựa vào bản bỏ dấu. Một mục khác ghi HbA1c: 8,2%, phù hợp với kế hoạch tư vấn dinh dưỡng và vận động.
+3. THUỐC ĐANG DÙNG
+Người bệnh bôi capsaicin lượng nhỏ cho đau cơ theo hướng dẫn cũ, không bôi lên vùng da trầy. Không dùng thuốc hạ đường máu trước lần khám này. Danh sách thuốc được đối chiếu từng hộp, không suy đoán thêm hoạt chất ngoài nhãn người bệnh mang đến.
+4. KẾ HOẠCH
+Hẹn tư vấn chuyên khoa, kiểm tra lại đường máu đói và chức năng thận trước khi lựa chọn điều trị. Người bệnh được giải thích dấu hiệu cần khám sớm, cách uống đủ nước và cách ghi nhật ký bữa ăn. Ký tự ⚕️ thứ hai ở cuối mục tiếp tục là phép thử variation selector; mọi entity phía trước và phía sau phải vẫn trỏ đúng lát cắt gốc.

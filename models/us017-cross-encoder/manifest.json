@@ -1,0 +1,17 @@
+{
+  "schema_version": "clinical-nlp-model-manifest-v1",
+  "story": "US-017",
+  "role": "candidate_pool_cross_encoder_reranker",
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+  "base_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "base_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "base_source": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "license": "Apache-2.0",
+  "local_path": "models/us017-cross-encoder/checkpoint-final",
+  "parameter_count": 117654145,
+  "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+  "uses_external_api": false,
+  "normal_inference_network_required": false,
+  "weights_committed": false,
+  "weight_provisioning": "fine-tune locally from the pinned US-015 base model; generated checkpoint and caches are excluded from Git"
+}

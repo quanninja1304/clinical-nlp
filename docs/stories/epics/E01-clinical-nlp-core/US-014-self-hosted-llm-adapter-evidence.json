@@ -1,0 +1,518 @@
+{
+  "schema_version": "clinical-nlp-us014-evidence-v1",
+  "story": "US-014",
+  "recorded_on": "2026-07-14",
+  "execution_status": "verified_on_real_cuda_and_final_repository_checks_passed",
+  "implementation": {
+    "production_assertion_default": "rule",
+    "available_assertion_modes": [
+      "llm",
+      "gated_llm"
+    ],
+    "production_candidate_default": "alias",
+    "llm_candidate_rerank_role": "fixed_pool_lab_ablation_only",
+    "shared_local_adapter": "clinical_nlp.llm.adapter.LocalTransformersLLM",
+    "assertion_fallback": "clinical_nlp.assertions.fallback.LLMFallbackAssertionPredictor",
+    "candidate_reranker": "clinical_nlp.llm.reranking.LLMFixedPoolReranker",
+    "one_assertion_request_per_document": true,
+    "strict_json_required": true,
+    "exact_batch_id_integrity_required": true,
+    "invalid_assertion_response_action": "atomic_rule_baseline_fallback",
+    "candidate_pool_subset_only": true,
+    "normal_inference_network_required": false,
+    "uses_external_api": false,
+    "llm_used_for_default_ner": false
+  },
+  "models": {
+    "small": {
+      "role": "smallest_sufficient_candidate",
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "license": "Apache-2.0",
+      "parameter_count": 4022468096,
+      "local_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+      "non_thinking_mode": "native_non_thinking_only",
+      "measured_load_latency_ms": 72564.0,
+      "local_files_only": true,
+      "uses_external_api": false,
+      "weights_committed": false
+    },
+    "quality_ceiling": {
+      "role": "quality_ceiling_only",
+      "model_name": "Qwen/Qwen3-8B",
+      "source": "https://huggingface.co/Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "license": "Apache-2.0",
+      "parameter_count": 8190735360,
+      "local_path": "models/us014-self-hosted-llm/qwen3-8b",
+      "non_thinking_mode": "chat_template_enable_thinking_false",
+      "measured_load_latency_ms": 198944.0,
+      "local_files_only": true,
+      "uses_external_api": false,
+      "weights_committed": false
+    }
+  },
+  "license_compliance": {
+    "base_model_license_checked": true,
+    "base_license": "Apache-2.0",
+    "public_ungated_repositories": true,
+    "commercial_use_restriction": false,
+    "model_specific_acceptable_use_restriction": false,
+    "base_weight_redistribution": "Permitted subject to Apache-2.0 license, attribution, NOTICE, and modification-marking obligations.",
+    "adapter_or_merged_weight_redistribution": "Permitted subject to the same applicable Apache-2.0 obligations; US-014 creates no fine-tuned, adapter, or merged weights.",
+    "license_notice_required_on_redistribution": true,
+    "organizer_can_reproduce_from_pinned_revision": true,
+    "hugging_face_token_required": false,
+    "recipient_downloads_weights": true,
+    "tracked_acquisition_instructions": "models/us014-self-hosted-llm/README.md"
+  },
+  "data": {
+    "primary_evaluation_split": "dev",
+    "final_coverage_diagnostic_splits": [
+      "seed",
+      "dev"
+    ],
+    "dev": {
+      "documents": 4,
+      "entities": 9,
+      "assertion_eligible_entities": 3
+    },
+    "seed_plus_dev": {
+      "documents": 6,
+      "entities": 13,
+      "assertion_eligible_entities": 7
+    },
+    "document_level_split_policy": true,
+    "official_test_usage": "forbidden_for_training_tuning_prompt_selection_and_decisions"
+  },
+  "assertion_benchmark": {
+    "official_component": "assertions_score",
+    "confidence_threshold": 0.8,
+    "final_threshold_owner": "US-016",
+    "dev": {
+      "rule": {
+        "assertions_score": 1.0,
+        "eligible_assertions_score": 1.0,
+        "exact_match_rate": 1.0,
+        "micro_f1": 1.0,
+        "macro_f1": 0.6666666666666666,
+        "supported_macro_f1": 1.0,
+        "per_label_f1": {
+          "isNegated": 0.0,
+          "isFamily": 1.0,
+          "isHistorical": 1.0
+        },
+        "per_label_note": "isNegated has zero support on dev; supported macro excludes unsupported labels.",
+        "fallback_invocation_rate": 0.0,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 0.0,
+        "latency_p50_ms": 0.0,
+        "latency_p95_ms": 0.0,
+        "peak_vram_bytes": 0
+      },
+      "qwen3_4b_llm": {
+        "assertions_score": 0.9444444444444444,
+        "eligible_assertions_score": 0.8333333333333334,
+        "exact_match_rate": 0.6666666666666666,
+        "micro_f1": 0.8,
+        "macro_f1": 0.5555555555555555,
+        "supported_macro_f1": 0.8333333333333333,
+        "per_label_f1": {
+          "isNegated": 0.0,
+          "isFamily": 1.0,
+          "isHistorical": 0.6666666666666666
+        },
+        "fallback_invocation_rate": 1.0,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 30.5,
+        "latency_p50_ms": 371.688,
+        "latency_p95_ms": 3078.374,
+        "llm_documents_per_minute": 34.78198,
+        "gated_entities_per_second": 0.8695495,
+        "peak_vram_bytes": 8114024448
+      },
+      "qwen3_4b_gated_llm": {
+        "assertions_score": 1.0,
+        "eligible_assertions_score": 1.0,
+        "exact_match_rate": 1.0,
+        "micro_f1": 1.0,
+        "macro_f1": 0.6666666666666666,
+        "supported_macro_f1": 1.0,
+        "per_label_f1": {
+          "isNegated": 0.0,
+          "isFamily": 1.0,
+          "isHistorical": 1.0
+        },
+        "fallback_invocation_rate": 0.3333333333333333,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 21.0,
+        "generation_call_count": 1,
+        "latency_p50_ms": 369.584,
+        "latency_p95_ms": 369.584,
+        "latency_note": "P50 and nearest-rank P95 are the same single document call.",
+        "llm_documents_per_minute": 162.34459,
+        "gated_entities_per_second": 2.705743,
+        "peak_vram_bytes": 8103613952
+      },
+      "qwen3_8b_llm": {
+        "assertions_score": 0.9444444444444444,
+        "eligible_assertions_score": 0.8333333333333334,
+        "exact_match_rate": 0.6666666666666666,
+        "micro_f1": 0.8,
+        "macro_f1": 0.5555555555555555,
+        "supported_macro_f1": 0.8333333333333333,
+        "per_label_f1": {
+          "isNegated": 0.0,
+          "isFamily": 1.0,
+          "isHistorical": 0.6666666666666666
+        },
+        "fallback_invocation_rate": 1.0,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 30.5,
+        "latency_p50_ms": 607.682,
+        "latency_p95_ms": 1172.783,
+        "llm_documents_per_minute": 67.3981,
+        "gated_entities_per_second": 1.6849525,
+        "peak_vram_bytes": 16459015168
+      },
+      "qwen3_8b_gated_llm": {
+        "assertions_score": 1.0,
+        "eligible_assertions_score": 1.0,
+        "exact_match_rate": 1.0,
+        "micro_f1": 1.0,
+        "macro_f1": 0.6666666666666666,
+        "supported_macro_f1": 1.0,
+        "per_label_f1": {
+          "isNegated": 0.0,
+          "isFamily": 1.0,
+          "isHistorical": 1.0
+        },
+        "fallback_invocation_rate": 0.3333333333333333,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 21.0,
+        "generation_call_count": 1,
+        "latency_p50_ms": 580.427,
+        "latency_p95_ms": 580.427,
+        "latency_note": "P50 and nearest-rank P95 are the same single document call.",
+        "llm_documents_per_minute": 103.37221,
+        "gated_entities_per_second": 1.72287,
+        "peak_vram_bytes": 16448325120
+      }
+    },
+    "seed_plus_dev_final_small_model": {
+      "rule": {
+        "assertions_score": 1.0,
+        "eligible_assertions_score": 1.0,
+        "exact_match_rate": 1.0,
+        "micro_f1": 1.0
+      },
+      "llm": {
+        "assertions_score": 0.9615384615384616,
+        "eligible_assertions_score": 0.9285714285714286,
+        "exact_match_rate": 0.8571428571428571,
+        "micro_f1": 0.8571428571428571,
+        "macro_f1": 0.8888888888888888,
+        "supported_macro_f1": 0.8888888888888888,
+        "per_label_f1": {
+          "isNegated": 1.0,
+          "isFamily": 1.0,
+          "isHistorical": 0.6666666666666666
+        },
+        "fallback_invocation_rate": 1.0,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 35.25,
+        "latency_p50_ms": 693.791,
+        "latency_p95_ms": 4199.751,
+        "llm_documents_per_minute": 40.26168,
+        "gated_entities_per_second": 1.174299,
+        "peak_vram_bytes": 8114024448
+      },
+      "gated_llm": {
+        "assertions_score": 1.0,
+        "eligible_assertions_score": 1.0,
+        "exact_match_rate": 1.0,
+        "micro_f1": 1.0,
+        "macro_f1": 1.0,
+        "supported_macro_f1": 1.0,
+        "per_label_f1": {
+          "isNegated": 1.0,
+          "isFamily": 1.0,
+          "isHistorical": 1.0
+        },
+        "fallback_invocation_rate": 0.14285714285714285,
+        "json_schema_validity_rate": 1.0,
+        "batch_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 21.0,
+        "generation_call_count": 1,
+        "latency_p50_ms": 2071.346,
+        "latency_p95_ms": 2071.346,
+        "latency_note": "P50 and nearest-rank P95 are the same single document call.",
+        "llm_documents_per_minute": 28.96667,
+        "gated_entities_per_second": 0.4827779,
+        "peak_vram_bytes": 8103613952
+      }
+    },
+    "decision": {
+      "production_path": "rule",
+      "selected_llm_for_lab_fallback": "Qwen/Qwen3-4B-Instruct-2507",
+      "selected_llm_role": "confidence_gated_fallback_ablation_only",
+      "quality_ceiling_adopted": false,
+      "reason": "Rule is already perfect on the current dev and seed+dev fixtures. Pure 4B and 8B have identical quality, while 4B loads faster and uses about half the peak VRAM. Gating preserves the current score with a minority invocation rate, but the tiny fixture does not justify changing the production default."
+    }
+  },
+  "reranking_benchmark": {
+    "dataset": "data/training/splits/dev.jsonl",
+    "shared_retrieval_pool_method": "combined",
+    "immutable_pool_fingerprint_sha256": "6b8aade50d9733ca61ff771c2234ff52b5dacf8233695924180993b506fc697e",
+    "identical_pool_used_by_llm_and_cross_encoder": true,
+    "called_documents": 2,
+    "linkable_entities": 3,
+    "gold_codes": 4,
+    "official_component": "candidates_score",
+    "methods": {
+      "alias": {
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_recall_at_1_3_5": [
+          0.6666666666666666,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 1.0,
+        "icd10_ndcg_at_5": 1.0,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0
+      },
+      "cross_encoder": {
+        "overall_candidates_score": 0.8333333333333333,
+        "eligible_candidates_score": 0.5833333333333333,
+        "icd10_candidates_score": 0.6666666666666666,
+        "rxnorm_candidates_score": 0.3333333333333333,
+        "icd10_recall_at_1_3_5": [
+          0.3333333333333333,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 0.75,
+        "icd10_ndcg_at_5": 0.8154648767857288,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0,
+        "latency_p50_ms": 57.99,
+        "latency_p95_ms": 103.565,
+        "documents_per_minute": 1034.661148,
+        "entities_per_second": 25.866529,
+        "peak_vram_bytes": 987727872
+      },
+      "qwen3_4b_llm": {
+        "overall_candidates_score": 1.0,
+        "eligible_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_recall_at_1_3_5": [
+          0.6666666666666666,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 1.0,
+        "icd10_ndcg_at_5": 1.0,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0,
+        "responses_received": 2,
+        "strict_json_validity_rate": 1.0,
+        "schema_validity_rate": 1.0,
+        "entity_id_integrity_failure_rate": 0.0,
+        "candidate_id_integrity_failure_rate": 0.0,
+        "average_generated_tokens": 36.5,
+        "latency_p50_ms": 1007.086,
+        "latency_p95_ms": 1285.207,
+        "documents_per_minute": 59.577842,
+        "entities_per_second": 1.489446,
+        "peak_vram_bytes": 9185282560
+      }
+    },
+    "ensemble": {
+      "evaluated": false,
+      "metrics": null,
+      "reason": "The LLM only tied the perfect alias default and was materially slower/heavier; no post-hoc ensemble was selected on the tiny dev fixture."
+    },
+    "decision": {
+      "icd10": "alias",
+      "rxnorm": "alias",
+      "llm_rerank_selected": false,
+      "cross_encoder_selected": false,
+      "reason": "The LLM improved over the US-017 cross-encoder but only tied alias at substantially higher latency and VRAM. Alias remains the simpler production default; both neural rerankers remain lab ablations."
+    }
+  },
+  "co_residency": {
+    "command": "./.conda/bin/python scripts/verify/measure_pipeline_coresidency_vram.py",
+    "status": "pass",
+    "device": "NVIDIA GeForce RTX 3090 Ti",
+    "device_total_memory_mib": 24564,
+    "components_loaded_and_executed": [
+      "US-013 neural NER",
+      "US-015 multilingual embedding encoder",
+      "US-017 cross-encoder",
+      "US-014 Qwen3-4B-Instruct-2507"
+    ],
+    "component_count": 4,
+    "all_components_loaded": true,
+    "all_components_executed": true,
+    "peak_torch_allocated_bytes": 9544828416,
+    "peak_nvidia_smi_memory_used_mib": 10102,
+    "oom_occurrences": 0,
+    "note": "This is a real selected-4B full neural-pipeline co-residency run. The 8B ceiling was benchmarked separately and is not claimed as the co-resident production configuration."
+  },
+  "final_decision": {
+    "assertion_production_path": "rule",
+    "assertion_llm_path": "Qwen3-4B gated fallback retained as lab-only ablation",
+    "quality_ceiling_path": "Qwen3-8B benchmark-only, not adopted",
+    "candidate_rerank_production_path": "alias",
+    "candidate_llm_path": "Qwen3-4B fixed-pool reranker retained as lab-only ablation",
+    "smallest_sufficient_framing": "4B and 8B tied assertion quality; 4B was faster to load and used approximately half the peak model VRAM, so 8B provides no adoption case.",
+    "fallback_rate_design": "The final seed+dev gated diagnostic invoked the LLM for 1 of 7 eligible entities (0.142857), far below an always-LLM design.",
+    "production_defaults_changed": false
+  },
+  "verification": [
+    {
+      "command": "./.conda/bin/python -m pytest tests/test_llm_adapter.py tests/test_llm_assertions.py tests/test_llm_reranking.py tests/test_us014_verification.py tests/test_us014_coresidency.py",
+      "status": "pass",
+      "result": "91 focused US-014 tests passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+      "status": "pass",
+      "result": "6 models and 4 stages checked; 36 source files scanned; no issues"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_llm_adapter_benchmark.py",
+      "status": "pass",
+      "result": "Real dev CUDA benchmark completed for rule, 4B pure/gated, and 8B pure/gated; strict JSON validity 1.0 and ID-integrity failure rate 0"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_llm_adapter_benchmark.py --splits seed,dev --skip-ceiling",
+      "status": "pass",
+      "result": "Final small-model coverage diagnostic completed; rule and gated score 1.0, pure 4B score 0.961538"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_assertions.py --method rule",
+      "status": "pass",
+      "result": "Seed+dev rule assertions_score 1.0"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_assertions.py --method llm",
+      "status": "pass",
+      "result": "Seed+dev strict 4B arm exercised with assertions_score 0.961538, JSON validity 1.0, and no ID-integrity failures"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_assertions.py --method gated_llm",
+      "status": "pass",
+      "result": "Seed+dev gated 4B score 1.0 with fallback invocation rate 0.142857"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
+      "status": "pass",
+      "result": "Shared immutable combined-pool comparison completed; LLM candidates_score 1.0 vs cross-encoder 0.833333, with strict opaque-ID validation"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/measure_pipeline_coresidency_vram.py",
+      "status": "pass",
+      "result": "All four neural components loaded and executed on RTX 3090 Ti; peak Torch allocation 9544828416 bytes; sampled nvidia-smi peak 10102 MiB; zero OOM"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope llm_adapter",
+      "status": "pass",
+      "result": "24 references checked, including one declared official-data reference; no leakage issues"
+    },
+    {
+      "command": "git diff --check",
+      "status": "pass",
+      "result": "No whitespace errors; final rerun after evidence synchronization passed"
+    },
+    {
+      "command": "./.conda/bin/python -m pytest tests",
+      "status": "pass",
+      "result": "277 passed in the explicit final run; the story wrapper repeated all 277 tests successfully"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_us014.py --device cuda",
+      "status": "pass",
+      "result": "Exit 0: full tests, runtime/leakage guards, rule/4B/gated assertions, 4B/8B benchmark, strict fixed-pool rerank comparison, four-component CUDA co-residency, and git diff check all passed"
+    }
+  ],
+  "acceptance": {
+    "small_model_executed": true,
+    "quality_ceiling_executed": true,
+    "non_thinking_output_contract_exercised": true,
+    "strict_json_and_id_integrity_passed": true,
+    "confidence_gating_measured": true,
+    "fallback_invocation_not_near_100_percent": true,
+    "llm_rerank_compared_with_cross_encoder": true,
+    "full_selected_pipeline_coresidency_executed": true,
+    "zero_oom_in_selected_coresident_run": true,
+    "official_score_simulators_used": [
+      "assertions_score",
+      "candidates_score"
+    ],
+    "core_acceptance_complete": true,
+    "final_repository_and_story_wrapper_reruns_pending": false,
+    "final_repository_and_story_wrapper_reruns_passed": true
+  },
+  "data_governance": {
+    "input_zip_used_for_training": false,
+    "input_zip_used_for_prompt_tuning": false,
+    "input_zip_used_for_threshold_tuning": false,
+    "input_zip_used_for_model_selection": false,
+    "input_zip_used_for_production_path_decision": false,
+    "public_test_labels_used": false,
+    "official_reference_count_in_leakage_scan": 1,
+    "note": "The declared official-data reference is policy metadata only. No organizer input text or label entered any scored US-014 benchmark or decision."
+  },
+  "artifact_policy": {
+    "committed": "source, configuration, tests, model metadata, documentation, and this small evidence JSON only",
+    "excluded": [
+      ".conda/",
+      "**/__pycache__/",
+      ".pytest_cache/",
+      "harness.db",
+      "scripts/bin/harness-cli",
+      "input.zip",
+      "models/us014-self-hosted-llm/qwen3-4b-instruct-2507/",
+      "models/us014-self-hosted-llm/qwen3-8b/",
+      "HuggingFace/vLLM/llama.cpp caches",
+      "base/quantized/adapter/merged model weights",
+      "output/",
+      "output.zip",
+      "binary artifacts"
+    ]
+  },
+  "limitations": [
+    "The labeled fixture is tiny and synthetic; these values are implementation evidence, not an estimate of official competition quality.",
+    "The initial confidence threshold is a US-014 diagnostic; US-016 owns final calibration.",
+    "Rule assertions and alias candidate linking are already perfect on this fixture, so no LLM arm can demonstrate an official-component improvement.",
+    "The 8B ceiling was executed for assertion quality but was not selected or run as the final co-resident configuration."
+  ],
+  "blockers": []
+}

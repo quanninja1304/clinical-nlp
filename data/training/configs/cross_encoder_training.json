@@ -1,0 +1,36 @@
+{
+  "name": "us017_multilingual_minilm_sequence_pair_classifier",
+  "purpose": "training",
+  "uses_labels": true,
+  "data_root": "data/training",
+  "input_paths": [
+    "data/training/splits/seed.jsonl",
+    "data/training/splits/silver.jsonl"
+  ],
+  "train_splits": [
+    "seed",
+    "silver"
+  ],
+  "eval_split": "dev",
+  "official_test_usage": "forbidden",
+  "terminology_root": "data/terminology/minimal",
+  "retrieval_method": "combined",
+  "embedding_model_path": "models/us015-multilingual-embedding/model",
+  "embedding_index_dir": "models/us015-multilingual-embedding/indexes",
+  "base_model": "models/us015-multilingual-embedding/model",
+  "output_dir": "models/us017-cross-encoder/checkpoint-final",
+  "report_path": "models/us017-cross-encoder/checkpoint-final/training_report.json",
+  "candidate_description_policy": "terminology_backed_identifier_summary",
+  "context_chars": 128,
+  "max_hard_negatives_per_entity": 4,
+  "max_length": 256,
+  "learning_rate": 0.00002,
+  "num_train_epochs": 12,
+  "train_batch_size": 8,
+  "eval_batch_size": 16,
+  "weight_decay": 0.01,
+  "seed": 17017,
+  "device": "cuda",
+  "fp16": false,
+  "local_files_only": true
+}

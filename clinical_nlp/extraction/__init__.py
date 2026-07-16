@@ -1,6 +1,30 @@
-"""Entity extraction and type classification baselines."""
+"""Entity extraction, neural NER, and hybrid helpers."""
 
+from clinical_nlp.extraction.hybrid import (
+    EntityExtractor,
+    FallbackEntityExtractor,
+    HybridEntityExtractor,
+    build_hybrid_extractor,
+    merge_rule_priority,
+)
 from clinical_nlp.extraction.metrics import evaluate_exact_component, evaluate_extraction
+from clinical_nlp.extraction.neural import (
+    BIO_LABELS,
+    DEFAULT_NEURAL_MODEL_PATH,
+    ID_TO_LABEL,
+    LABEL_TO_ID,
+    DecodedSpan,
+    NeuralEntityExtractor,
+    NeuralNERConfig,
+    NeuralNERError,
+    NeuralNERLoadError,
+    align_entities_to_bio_labels,
+    build_neural_extractor,
+    decode_bio_spans,
+    decoded_spans_to_entities,
+    load_local_ner_components,
+    merge_sliding_window_spans,
+)
 from clinical_nlp.extraction.rule_based import (
     RuleBasedEntityExtractor,
     SectionCue,
@@ -11,12 +35,32 @@ from clinical_nlp.extraction.rule_based import (
 )
 
 __all__ = [
+    "BIO_LABELS",
+    "DEFAULT_NEURAL_MODEL_PATH",
+    "DecodedSpan",
+    "EntityExtractor",
+    "FallbackEntityExtractor",
+    "HybridEntityExtractor",
+    "ID_TO_LABEL",
+    "LABEL_TO_ID",
+    "NeuralEntityExtractor",
+    "NeuralNERConfig",
+    "NeuralNERError",
+    "NeuralNERLoadError",
     "RuleBasedEntityExtractor",
     "SectionCue",
+    "align_entities_to_bio_labels",
     "build_default_extractor",
+    "build_hybrid_extractor",
+    "build_neural_extractor",
+    "decode_bio_spans",
+    "decoded_spans_to_entities",
     "detect_section_cues",
     "evaluate_exact_component",
     "evaluate_extraction",
     "extract_lab_prepass_entities",
+    "load_local_ner_components",
+    "merge_rule_priority",
+    "merge_sliding_window_spans",
     "section_cue_at",
 ]

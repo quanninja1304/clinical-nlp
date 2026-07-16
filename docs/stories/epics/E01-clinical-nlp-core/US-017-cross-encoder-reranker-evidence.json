@@ -1,0 +1,397 @@
+{
+  "schema_version": "clinical-nlp-us017-evidence-v1",
+  "story": "US-017",
+  "recorded_on": "2026-07-14",
+  "execution_status": "verified_with_us014_comparison_blocked",
+  "implementation": {
+    "production_default": "alias",
+    "available_lab_mode": "cross_encoder",
+    "retrieval_pool_method": "combined",
+    "pool_subset_only": true,
+    "deterministic_order": "relevance score descending, then code ascending",
+    "pair_a": "raw entity mention plus bounded raw local context",
+    "pair_b": "terminology preferred name, synonyms, aliases, and deterministic short_description identifier summary",
+    "description_policy": "Current terminology TSVs have no clinical-description column; short_description is derived only from preferred name, terminology, and code, with no unsupported medical definition.",
+    "ordinary_batch_fallback": "Atomic whole-document fallback to the unchanged alias linker on missing/unavailable combined pool, checkpoint, dependency, device, OOM, or expected scoring runtime failure.",
+    "strict_eval_fallback_allowed": false,
+    "raw_entity_fields_preserved": true,
+    "llm_rerank_used": false
+  },
+  "model": {
+    "architecture": "BertForSequenceClassification with one relevance logit",
+    "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+    "base_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "source": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "license": "Apache-2.0",
+    "parameter_count": 117654145,
+    "local_path": "models/us017-cross-encoder/checkpoint-final",
+    "uses_external_api": false,
+    "normal_inference_network_required": false,
+    "local_files_only": true,
+    "weights_committed": false,
+    "generated_weights": {
+      "filename": "model.safetensors",
+      "size_bytes": 470640124,
+      "sha256": "d690ec668886a4eb74b253e9bf6b77177cd05c9cf51e18fcd5dab4f28fe1d03a"
+    },
+    "license_compliance": {
+      "base_model_license_checked": true,
+      "permissive_license": true,
+      "adapter_or_finetuned_weight_redistribution": "Apache-2.0 base; retain the required license/notice when redistributing a review package.",
+      "merged_weight_redistribution": "No separately licensed merged model is used; the local fine-tuned derivative remains subject to Apache-2.0 notice obligations.",
+      "organizer_can_reproduce": true,
+      "reproduction_command": "./.conda/bin/python scripts/train_cross_encoder.py --device cuda",
+      "commercial_or_acceptable_use_restriction_found_on_model_card": false,
+      "repo_policy": "Generated weights are excluded from this source commit and provisioned/retrained separately."
+    }
+  },
+  "data": {
+    "optimizer_splits": [
+      "seed",
+      "silver"
+    ],
+    "evaluation_split": "dev",
+    "train_eval_document_ids_disjoint": true,
+    "train_eval_document_hashes_disjoint": true,
+    "training": {
+      "documents_with_pairs": 4,
+      "entity_groups": 7,
+      "pairs": 33,
+      "positive": 7,
+      "negative": 26,
+      "positive_rate": 0.21212121212121213,
+      "icd10": {
+        "positive": 3,
+        "negative": 11,
+        "pairs": 14
+      },
+      "rxnorm": {
+        "positive": 4,
+        "negative": 15,
+        "pairs": 19
+      }
+    },
+    "evaluation": {
+      "documents_with_pairs": 2,
+      "entity_groups": 3,
+      "pairs": 11,
+      "positive": 4,
+      "negative": 7,
+      "icd10": {
+        "positive": 3,
+        "negative": 4,
+        "pairs": 7
+      },
+      "rxnorm": {
+        "positive": 1,
+        "negative": 3,
+        "pairs": 4
+      }
+    },
+    "hard_negative_source": "Non-gold codes from the same entity's strict combined US-015 retrieval pool, capped at four per entity.",
+    "gold_missing_from_pool_policy": "Fail pair construction; never inject an out-of-pool code."
+  },
+  "training": {
+    "command": "./.conda/bin/python scripts/train_cross_encoder.py --device cuda",
+    "status": "pass",
+    "seed": 17017,
+    "epochs": 12,
+    "optimizer_steps": 60,
+    "learning_rate": 0.00002,
+    "train_batch_size": 8,
+    "positive_class_weight": 3.7142856121063232,
+    "fp16": false,
+    "elapsed_seconds": 2.1267511890000605,
+    "final_step_loss": 0.8532265424728394,
+    "mean_step_loss": 1.08839856783549,
+    "train_pair_accuracy_at_0_5": 0.42424242424242425,
+    "dev_pair_accuracy_at_0_5": 0.45454545454545453,
+    "dev_positive_score_mean": 0.5548139065504074,
+    "dev_negative_score_mean": 0.5101053161280495,
+    "gpu": "NVIDIA GeForce RTX 3090 Ti",
+    "torch_version": "2.9.1+cu128",
+    "peak_torch_vram_allocated_bytes": 2427352576,
+    "peak_torch_vram_reserved_bytes": 3024093184
+  },
+  "calibration": {
+    "split": "dev",
+    "official_test_usage": "forbidden",
+    "metric": "official score simulator per-type candidates_score",
+    "selection_policy": "maximize candidates_score, then choose fewer selected codes, then the higher threshold",
+    "threshold_grid_step": 0.05,
+    "runtime_config_matches_selected": true,
+    "icd10": {
+      "selected_threshold": 0.55,
+      "max_candidates": 5,
+      "candidates_score": 0.6666666666666666,
+      "observed_score_min": 0.500616729259491,
+      "observed_score_max": 0.5986514091491699
+    },
+    "rxnorm": {
+      "selected_threshold": 0.5,
+      "max_candidates": 3,
+      "candidates_score": 0.3333333333333333,
+      "observed_score_min": 0.4004940390586853,
+      "observed_score_max": 0.546719491481781
+    },
+    "limitation": "No separate reranker validation split exists; threshold calibration and reported internal evaluation both use dev."
+  },
+  "evaluation": {
+    "dataset": {
+      "split": "dev",
+      "documents": 4,
+      "linkable_entities": 3,
+      "gold_codes": 4
+    },
+    "official_component": "candidates_score",
+    "methods": {
+      "alias": {
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_recall_at_1_3_5": [
+          0.6666666666666666,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 1.0,
+        "icd10_ndcg_at_5": 1.0,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0
+      },
+      "combined": {
+        "overall_candidates_score": 1.0,
+        "icd10_candidates_score": 1.0,
+        "rxnorm_candidates_score": 1.0,
+        "icd10_recall_at_1_3_5": [
+          0.6666666666666666,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 1.0,
+        "icd10_ndcg_at_5": 1.0,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0,
+        "shared_pool_recall_at_5_icd10": 1.0,
+        "shared_pool_recall_at_5_rxnorm": 1.0
+      },
+      "cross_encoder": {
+        "overall_candidates_score": 0.8333333333333333,
+        "icd10_candidates_score": 0.6666666666666666,
+        "rxnorm_candidates_score": 0.3333333333333333,
+        "overall_recall_at_1_3_5": [
+          0.5,
+          1.0,
+          1.0
+        ],
+        "overall_mrr_at_5": 0.8333333333333334,
+        "overall_ndcg_at_5": 0.8769765845238192,
+        "icd10_recall_at_1_3_5": [
+          0.3333333333333333,
+          1.0,
+          1.0
+        ],
+        "icd10_mrr_at_5": 0.75,
+        "icd10_ndcg_at_5": 0.8154648767857288,
+        "rxnorm_recall_at_1_3_5": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "rxnorm_mrr_at_5": 1.0,
+        "rxnorm_ndcg_at_5": 1.0,
+        "requested_method_exercised": true,
+        "fallback_used": false
+      },
+      "llm": {
+        "candidates_score": null,
+        "status": "blocked",
+        "blocker_code": "us014_llm_rerank_unavailable",
+        "reason": "US-014 is planned and has no runnable LLM reranker implementation/checkpoint."
+      },
+      "ensemble": {
+        "candidates_score": null,
+        "evaluated": false,
+        "reason": "No real US-014 LLM reranker is available; no substitute or fabricated ensemble was used."
+      }
+    }
+  },
+  "system_benchmark": {
+    "measurement_source": "final benchmark child command executed by ./.conda/bin/python scripts/verify/check_us017.py --device cuda",
+    "co_resident_models": [
+      "US-013 NER (134742539 parameters)",
+      "US-015 embedding (117653760 parameters)",
+      "US-017 cross-encoder (117654145 parameters)"
+    ],
+    "representative_batch_pairs": 11,
+    "measured_runs": 20,
+    "p50_latency_ms": 8.776056498390972,
+    "p95_latency_ms": 9.558797999488888,
+    "mean_latency_ms": 8.947968099710124,
+    "pairs_per_second": 1229.3293714755591,
+    "peak_torch_vram_allocated_bytes": 1541491712,
+    "peak_torch_vram_reserved_bytes": 1606418432,
+    "oom_occurrences": 0,
+    "identical_scores_across_runs": true,
+    "observed_repeat_range": {
+      "executions": 3,
+      "p50_latency_ms_min_max": [
+        8.776056498390972,
+        9.276875000068685
+      ],
+      "p95_latency_ms_min_max": [
+        9.558797999488888,
+        10.727696000685683
+      ],
+      "pairs_per_second_min_max": [
+        1189.2915453961057,
+        1229.3293714755591
+      ],
+      "note": "Normal short-run GPU timing variation; peak Torch VRAM and deterministic scores were identical."
+    },
+    "nvidia_smi_command": "nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used --format=csv,noheader,nounits",
+    "nvidia_smi_output": "NVIDIA GeForce RTX 3090 Ti, 590.44.01, 24564, 2417",
+    "note": "Latency is a dev 11-pair batch measurement with all three neural models resident; no public input.zip content was scored or used for selection."
+  },
+  "decision": {
+    "icd10": "alias",
+    "rxnorm": "alias",
+    "cross_encoder_retained": true,
+    "cross_encoder_role": "self-hosted lab inference and ablation only",
+    "reason": "Cross-encoder underperformed alias on both ICD-10 and RxNorm; retain the simpler perfect-current-dev alias default.",
+    "llm_comparison_completed": false,
+    "llm_comparison_blocked_by": "US-014"
+  },
+  "verification": [
+    {
+      "command": "./.conda/bin/python scripts/train_cross_encoder.py --validate-only --device cuda",
+      "status": "pass",
+      "result": "33 seed+silver training pairs and 11 dev-only evaluation pairs; strict combined retrieval; no fallback; leakage and document split checks passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/train_cross_encoder.py --device cuda",
+      "status": "pass",
+      "result": "60 optimizer steps completed on RTX 3090 Ti; local checkpoint generated"
+    },
+    {
+      "command": "./.conda/bin/python -m pytest tests",
+      "status": "pass",
+      "result": "211 passed in 3.06s"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+      "status": "pass",
+      "result": "4 models and 4 stages checked; 28 source files scanned; no issues"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_us017.py --device cuda",
+      "status": "pass",
+      "result": "35 focused tests, strict dev alias/combined/cross eval, calibration/runtime-config agreement, leakage/runtime guards, co-resident GPU benchmark, and expected US-014 blocker all verified"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/calibrate_cross_encoder_thresholds.py --device cuda",
+      "status": "pass",
+      "result": "dev calibration selected ICD-10 0.55 and RxNorm 0.5; runtime_config_matches_selected=true"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/benchmark_cross_encoder.py --device cuda",
+      "status": "pass",
+      "result": "co-resident RTX 3090 Ti benchmark completed; repeated scores identical; zero OOM"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method alias",
+      "status": "pass",
+      "result": "requested alias method exercised without fallback; official candidates_score 1.0 overall, ICD-10 1.0, RxNorm 1.0"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method combined",
+      "status": "pass",
+      "result": "requested combined method exercised without fallback; official candidates_score 1.0 overall, ICD-10 1.0, RxNorm 1.0"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method cross_encoder",
+      "status": "pass",
+      "result": "strict local reranker exercised on dev without fallback; official candidates_score 0.833333 overall, ICD-10 0.666667, RxNorm 0.333333"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
+      "status": "expected_blocked_exit_2",
+      "result": "us014_llm_rerank_unavailable; LLM and ensemble metrics null; no substitute model"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
+      "status": "pass",
+      "result": "23 references checked; no issues"
+    },
+    {
+      "command": "git diff --check",
+      "status": "pass",
+      "result": "no whitespace errors"
+    },
+    {
+      "command": "./scripts/bin/harness-cli story complete US-017 --json",
+      "status": "pass",
+      "result": "fresh US-017 proof passed and story status changed atomically to implemented"
+    }
+  ],
+  "harness": {
+    "intake_id": 4,
+    "trace_id": 4,
+    "story_status": "implemented",
+    "proof_flags": {
+      "unit": true,
+      "integration": true,
+      "e2e": true,
+      "platform": true
+    }
+  },
+  "data_governance": {
+    "input_zip_used_for_training": false,
+    "input_zip_used_for_threshold_tuning": false,
+    "input_zip_used_for_configuration_selection": false,
+    "public_test_labels_used": false,
+    "note": "Organizer input.zip is excluded from all US-017 pair construction, training, calibration, and scored evaluation."
+  },
+  "artifact_policy": {
+    "committed": "source, configuration, tests, documentation, model metadata, and this small evidence JSON only",
+    "excluded": [
+      ".conda/",
+      "**/__pycache__/",
+      ".pytest_cache/",
+      "harness.db",
+      "scripts/bin/harness-cli",
+      "input.zip",
+      "models/us017-cross-encoder/checkpoint-final/",
+      "model weights/checkpoints/cache",
+      "output/",
+      "output.zip",
+      "binary artifacts"
+    ]
+  },
+  "blockers": [
+    {
+      "scope": "LLM-only and LLM+cross-encoder comparison",
+      "code": "us014_llm_rerank_unavailable",
+      "dependency": "US-014",
+      "status": "planned",
+      "commands_attempted": [
+        "./.conda/bin/python scripts/verify/eval_llm_adapter_benchmark.py",
+        "./.conda/bin/python -m pytest tests/test_llm_adapter.py -q",
+        "./.conda/bin/python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder"
+      ],
+      "observed": "The first two commands fail because US-014 files do not exist; the US-017 comparison command returns the registered structured exit-2 blocker.",
+      "unverified": "LLM candidates_score, LLM ranking metrics, and LLM+cross-encoder ensemble metrics."
+    }
+  ]
+}

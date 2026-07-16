@@ -19,9 +19,11 @@ def _base_config(tmp_path):
         "models": [
             {
                 "name": "local-rules",
+                "model_name": "local-rules",
                 "source": "project-local fixture",
                 "local_path": "model",
                 "parameter_count": 0,
+                "uses_external_api": False,
             }
         ],
         "pipeline_stages": [
@@ -51,9 +53,184 @@ def test_default_runtime_registry_passes():
     report = evaluate_runtime_constraints(env={})
 
     assert report.passed is True
-    assert report.models_checked == 1
+    assert report.models_checked == 6
     assert report.stages_checked == 4
     assert report.scanned_files >= 1
+
+
+def test_default_registry_is_aligned_with_selected_production_config():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        registry = json.load(handle)
+    with open(registry["production_config"]["path"], encoding="utf-8") as handle:
+        selected = json.load(handle)
+
+    metadata = registry["production_config"]
+    assert metadata["schema_version"] == selected["schema_version"]
+    assert metadata["config_version"] == selected["config_version"]
+    assert metadata["selected_configuration"] == selected["selected_configuration"]
+    stages = {stage["name"]: stage for stage in registry["pipeline_stages"]}
+    assert stages["entity_extraction"]["active_mode"] == selected["extraction"]["method"]
+    assert stages["assertion_prediction"]["active_mode"] == selected["assertion"]["method"]
+    assert stages["candidate_linking"]["active_mode"] == selected["candidate_linking"]["method"]
+    assert stages["candidate_linking"]["active_reranker"] == selected[
+        "candidate_linking"
+    ]["active_reranker"]
+
+
+def test_runtime_guard_rejects_production_mode_drift(tmp_path):
+    config = _base_config(tmp_path)
+    production_path = tmp_path / "selected.json"
+    production_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "clinical-nlp-production-config-v1",
+                "config_version": "1.0.0",
+                "selected_configuration": "A",
+                "status": "selected",
+                "runtime_policy": {
+                    "uses_external_api": False,
+                    "network_required": False,
+                },
+                "extraction": {"method": "rule"},
+                "assertion": {"method": "rule"},
+                "candidate_linking": {
+                    "method": "alias",
+                    "active_reranker": "none",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    config["production_config"] = {
+        "path": production_path.name,
+        "schema_version": "clinical-nlp-production-config-v1",
+        "config_version": "1.0.0",
+        "selected_configuration": "A",
+    }
+    common = {
+        "external_api": False,
+        "network_required": False,
+        "normal_inference_credentials": [],
+    }
+    config["pipeline_stages"] = [
+        {
+            "name": "entity_extraction",
+            "active_mode": "neural",
+            "implementation": "fixture.extraction",
+            **common,
+        },
+        {
+            "name": "assertion_prediction",
+            "active_mode": "rule",
+            "implementation": "fixture.assertions",
+            **common,
+        },
+        {
+            "name": "candidate_linking",
+            "active_mode": "alias",
+            "active_reranker": "none",
+            "implementation": "fixture.linking",
+            **common,
+        },
+    ]
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "production_mode_drift" in _issue_codes(report)
+
+
+def test_default_registry_preserves_rule_baseline_and_registers_local_neural_model():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        config = json.load(handle)
+
+    models = {model["name"]: model for model in config["models"]}
+    assert "rule-based-clinical-nlp-baseline" in models
+    neural = models["us013-multilingual-distilbert-ner"]
+    assert neural["model_name"] == "distilbert-base-multilingual-cased"
+    assert neural["parameter_count"] <= 9_000_000_000
+    assert neural["uses_external_api"] is False
+    extraction_stage = config["pipeline_stages"][0]
+    assert extraction_stage["active_mode"] == "rule"
+    assert extraction_stage["implementation"] == "clinical_nlp.extraction.rule_based"
+    assert set(extraction_stage["supported_modes"]) == {
+        "rule",
+        "neural",
+        "rule_neural_hybrid",
+    }
+    assert extraction_stage["mode_implementations"] == {
+        "rule": "clinical_nlp.extraction.rule_based",
+        "neural": "clinical_nlp.extraction.neural",
+        "rule_neural_hybrid": "clinical_nlp.extraction.hybrid",
+    }
+
+
+def test_default_registry_registers_us017_as_local_lab_only_reranker():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        config = json.load(handle)
+
+    models = {model["name"]: model for model in config["models"]}
+    reranker = models["us017-multilingual-minilm-cross-encoder"]
+    assert reranker["parameter_count"] == 117654145
+    assert reranker["parameter_count"] < 1_000_000_000
+    assert reranker["uses_external_api"] is False
+    assert reranker["local_path"] == "models/us017-cross-encoder"
+
+    candidate_stage = next(
+        stage for stage in config["pipeline_stages"]
+        if stage["name"] == "candidate_linking"
+    )
+    assert candidate_stage["active_mode"] == "alias"
+    assert candidate_stage["active_reranker"] == "none"
+    assert "cross_encoder" in candidate_stage["supported_modes"]
+    assert candidate_stage["cross_encoder_pool_method"] == "combined"
+
+
+def test_default_registry_registers_us014_local_models_and_keeps_rule_active():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        config = json.load(handle)
+
+    models = {model["name"]: model for model in config["models"]}
+    small = models["us014-qwen3-4b-instruct-2507"]
+    ceiling = models["us014-qwen3-8b-quality-ceiling"]
+    assert small["model_name"] == "Qwen/Qwen3-4B-Instruct-2507"
+    assert small["parameter_count"] == 4022468096
+    assert small["non_thinking_mode"] == "native_non_thinking_only"
+    assert ceiling["model_name"] == "Qwen/Qwen3-8B"
+    assert ceiling["parameter_count"] == 8190735360
+    assert ceiling["non_thinking_mode"] == (
+        "chat_template_enable_thinking_false_required"
+    )
+    for model in (small, ceiling):
+        assert model["parameter_count"] <= 9_000_000_000
+        assert model["license"] == "Apache-2.0"
+        assert model["uses_external_api"] is False
+        assert model["local_path"] == "models/us014-self-hosted-llm"
+
+    assertion_stage = next(
+        stage
+        for stage in config["pipeline_stages"]
+        if stage["name"] == "assertion_prediction"
+    )
+    assert assertion_stage["active_mode"] == "rule"
+    assert assertion_stage["implementation"] == "clinical_nlp.assertions.rule_based"
+    assert set(assertion_stage["supported_modes"]) == {
+        "rule",
+        "llm",
+        "gated_llm",
+    }
+    assert assertion_stage["invalid_response_action"] == (
+        "atomic_rule_baseline_fallback"
+    )
+
+    candidate_stage = next(
+        stage
+        for stage in config["pipeline_stages"]
+        if stage["name"] == "candidate_linking"
+    )
+    assert candidate_stage["active_mode"] == "alias"
+    assert candidate_stage["active_reranker"] == "none"
+    assert candidate_stage["llm_reranker_role"] == "fixed_pool_benchmark_only"
 
 
 def test_credential_scan_includes_required_api_names():
@@ -89,6 +266,27 @@ def test_fails_when_registered_model_missing_required_fields(tmp_path):
 
     assert report.passed is False
     assert "missing_model_field" in _issue_codes(report)
+
+
+def test_fails_when_model_name_or_api_declaration_is_missing_or_untyped(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0].pop("model_name")
+    config["models"][0]["uses_external_api"] = "false"
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert {"missing_model_field", "invalid_model_field"} <= _issue_codes(report)
+
+
+def test_fails_when_registered_model_declares_external_api(tmp_path):
+    config = _base_config(tmp_path)
+    config["models"][0]["uses_external_api"] = True
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert _issue_codes(report) == {"model_external_api_declared"}
 
 
 def test_fails_when_stage_declares_external_api_or_network(tmp_path):

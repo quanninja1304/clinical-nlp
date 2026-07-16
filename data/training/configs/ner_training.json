@@ -1,0 +1,35 @@
+{
+  "name": "us013_multilingual_distilbert_token_classifier",
+  "purpose": "training",
+  "uses_labels": true,
+  "data_root": "data/training",
+  "input_paths": [
+    "data/training/splits/seed.jsonl",
+    "data/training/splits/silver.jsonl"
+  ],
+  "train_splits": [
+    "seed",
+    "silver"
+  ],
+  "eval_split": "dev",
+  "official_test_usage": "forbidden",
+  "base_model": "distilbert-base-multilingual-cased",
+  "output_dir": "models/us013-neural-ner/checkpoint-final",
+  "report_path": "models/us013-neural-ner/checkpoint-final/training_report.json",
+  "max_length": 256,
+  "stride": 64,
+  "learning_rate": 0.00005,
+  "num_train_epochs": 24,
+  "per_device_train_batch_size": 4,
+  "per_device_eval_batch_size": 4,
+  "gradient_accumulation_steps": 1,
+  "weight_decay": 0.01,
+  "warmup_ratio": 0.1,
+  "seed": 1337,
+  "device": "cuda",
+  "fp16": true,
+  "local_files_only": false,
+  "save_total_limit": 2,
+  "dataloader_num_workers": 0,
+  "gradient_checkpointing": false
+}

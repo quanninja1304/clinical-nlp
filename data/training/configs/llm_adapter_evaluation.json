@@ -1,0 +1,36 @@
+{
+  "name": "us014_self_hosted_llm_internal_dev_evaluation",
+  "purpose": "labeled_evaluation",
+  "uses_labels": true,
+  "input_paths": [
+    "data/training/splits/dev.jsonl"
+  ],
+  "evaluation_split": "dev",
+  "coverage_diagnostic_splits": [
+    "seed",
+    "dev"
+  ],
+  "official_test_usage": "forbidden",
+  "small_model": {
+    "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "local_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+    "non_thinking": true
+  },
+  "quality_ceiling_model": {
+    "model_name": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "local_path": "models/us014-self-hosted-llm/qwen3-8b",
+    "enable_thinking": false
+  },
+  "assertion_methods": [
+    "rule",
+    "llm",
+    "gated_llm"
+  ],
+  "initial_confidence_threshold": 0.8,
+  "candidate_rerank_pool_method": "combined",
+  "candidate_rerank_comparison": "llm_vs_cross_encoder",
+  "local_files_only": true,
+  "uses_external_api": false
+}

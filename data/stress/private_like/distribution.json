@@ -1,0 +1,49 @@
+{
+  "assertions": {
+    "isFamily": 5,
+    "isHistorical": 9,
+    "isNegated": 7
+  },
+  "candidate_codes": {
+    "1191": 6,
+    "161": 6,
+    "1660761": 1,
+    "360047": 1,
+    "7052": 3,
+    "E11": 3,
+    "J18": 4,
+    "K21.0": 4,
+    "K21.9": 4,
+    "R51": 2
+  },
+  "character_lengths": {
+    "max": 1195,
+    "mean": 1087.2,
+    "median": 1060.5,
+    "min": 1016
+  },
+  "coverage_tags": {
+    "candidate_linking_hard_cases": 5,
+    "family": 3,
+    "history": 5,
+    "lab_name_result_split": 5,
+    "long_clinical_sections": 6,
+    "medication_cases": 7,
+    "negation_hard_cases": 4,
+    "symptom_vs_diagnosis": 5
+  },
+  "document_count": 10,
+  "entities_per_type": {
+    "CHẨN_ĐOÁN": 13,
+    "KẾT_QUẢ_XÉT_NGHIỆM": 14,
+    "THUỐC": 17,
+    "TRIỆU_CHỨNG": 12,
+    "TÊN_XÉT_NGHIỆM": 14
+  },
+  "entity_count": 70,
+  "robustness_cases": {
+    "crlf_documents": 1,
+    "unicode_combining_documents": 1,
+    "unicode_variation_selector_documents": 1
+  }
+}

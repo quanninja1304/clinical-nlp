@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from clinical_nlp.evaluation.official_scorer import jaccard_similarity
 from clinical_nlp.linking.candidate_set import DIAGNOSIS, MEDICATION
@@ -17,6 +18,9 @@ TYPE_TO_TERMINOLOGY = {
     DIAGNOSIS: ICD10,
     MEDICATION: RXNORM,
 }
+
+RANKING_CUTOFFS = (1, 3, 5)
+RANKING_DIAGNOSTIC_K = 5
 
 
 def evaluate_candidate_linking(
@@ -89,6 +93,7 @@ def evaluate_candidate_linking(
         "candidate_set_jaccard": _safe_average(overall_scores),
         "items": len(overall_scores),
         "retrieval_pool_recall": _aggregate_retrieval_recall(per_terminology),
+        "ranking_metrics": evaluate_ranking_metrics(gold_records, pools_by_id),
         "per_terminology": {
             terminology: _finalize_metrics(metrics)
             for terminology, metrics in per_terminology.items()
@@ -101,6 +106,147 @@ def evaluate_candidate_linking(
         "missing_predictions": missing_predictions,
         "extra_predictions": extra_predictions,
     }
+
+
+def evaluate_ranking_metrics(
+    gold_records: Sequence[Mapping[str, Any]],
+    ranked_pools_by_id: Mapping[
+        str,
+        Mapping[EntityKey, Sequence[str]],
+    ],
+) -> dict[str, Any]:
+    """Evaluate ranked candidate pools with code-micro recall and entity-macro ranks.
+
+    Recall is micro-averaged over gold codes. MRR and binary-relevance NDCG are
+    macro-averaged over linkable entities that have at least one gold code.
+    NDCG's ideal ranking is based on every gold code, rather than only the gold
+    codes present in the pool, so missing retrievals remain penalized.
+    """
+
+    per_terminology = {
+        terminology: _empty_ranking_metrics()
+        for terminology in (ICD10, RXNORM)
+    }
+
+    for record in sorted(gold_records, key=lambda item: str(item.get("id", ""))):
+        record_id = str(record["id"])
+        ranked_pools = ranked_pools_by_id.get(record_id, {})
+        entities = sorted(
+            (
+                entity
+                for entity in record.get("entities", [])
+                if entity.get("type") in TYPE_TO_TERMINOLOGY
+            ),
+            key=_entity_key,
+        )
+        for entity in entities:
+            gold_codes = frozenset(str(code) for code in entity.get("candidates", []))
+            if not gold_codes:
+                continue
+            terminology = TYPE_TO_TERMINOLOGY[str(entity["type"])]
+            ranked_codes = _unique_ranked_codes(
+                ranked_pools.get(_entity_key(entity), ())
+            )
+            _update_ranking_metrics(
+                per_terminology[terminology],
+                gold_codes,
+                ranked_codes,
+            )
+
+    overall = _merge_ranking_metrics(per_terminology.values())
+    return {
+        "cutoffs": list(RANKING_CUTOFFS),
+        "overall": _finalize_ranking_metrics(overall),
+        "per_terminology": {
+            terminology: _finalize_ranking_metrics(metrics)
+            for terminology, metrics in per_terminology.items()
+        },
+    }
+
+
+def _empty_ranking_metrics() -> dict[str, Any]:
+    return {
+        "items": 0,
+        "gold_code_count": 0,
+        "retrieved_at": {cutoff: 0 for cutoff in RANKING_CUTOFFS},
+        "reciprocal_rank_sum": 0.0,
+        "ndcg_sum": 0.0,
+    }
+
+
+def _update_ranking_metrics(
+    metrics: dict[str, Any],
+    gold_codes: frozenset[str],
+    ranked_codes: Sequence[str],
+) -> None:
+    metrics["items"] += 1
+    metrics["gold_code_count"] += len(gold_codes)
+    for cutoff in RANKING_CUTOFFS:
+        metrics["retrieved_at"][cutoff] += len(
+            gold_codes & set(ranked_codes[:cutoff])
+        )
+
+    relevant_ranks = [
+        rank
+        for rank, code in enumerate(
+            ranked_codes[:RANKING_DIAGNOSTIC_K],
+            start=1,
+        )
+        if code in gold_codes
+    ]
+    if relevant_ranks:
+        metrics["reciprocal_rank_sum"] += 1.0 / relevant_ranks[0]
+
+    dcg = sum(1.0 / math.log2(rank + 1) for rank in relevant_ranks)
+    ideal_relevant = min(len(gold_codes), RANKING_DIAGNOSTIC_K)
+    idcg = sum(
+        1.0 / math.log2(rank + 1)
+        for rank in range(1, ideal_relevant + 1)
+    )
+    metrics["ndcg_sum"] += dcg / idcg
+
+
+def _merge_ranking_metrics(
+    metrics_rows: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    merged = _empty_ranking_metrics()
+    for metrics in metrics_rows:
+        merged["items"] += int(metrics["items"])
+        merged["gold_code_count"] += int(metrics["gold_code_count"])
+        for cutoff in RANKING_CUTOFFS:
+            merged["retrieved_at"][cutoff] += int(
+                metrics["retrieved_at"][cutoff]
+            )
+        merged["reciprocal_rank_sum"] += float(metrics["reciprocal_rank_sum"])
+        merged["ndcg_sum"] += float(metrics["ndcg_sum"])
+    return merged
+
+
+def _finalize_ranking_metrics(metrics: Mapping[str, Any]) -> dict[str, float | int]:
+    items = int(metrics["items"])
+    gold_code_count = int(metrics["gold_code_count"])
+    finalized: dict[str, float | int] = {
+        "items": items,
+        "gold_code_count": gold_code_count,
+    }
+    for cutoff in RANKING_CUTOFFS:
+        finalized[f"recall_at_{cutoff}"] = _safe_div(
+            float(metrics["retrieved_at"][cutoff]),
+            gold_code_count,
+        )
+    finalized[f"mrr_at_{RANKING_DIAGNOSTIC_K}"] = _safe_div(
+        float(metrics["reciprocal_rank_sum"]),
+        items,
+    )
+    finalized[f"ndcg_at_{RANKING_DIAGNOSTIC_K}"] = _safe_div(
+        float(metrics["ndcg_sum"]),
+        items,
+    )
+    return finalized
+
+
+def _unique_ranked_codes(codes: Sequence[str]) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(str(code) for code in codes))
 
 
 def _empty_metrics() -> dict[str, Any]:

@@ -1,0 +1,77 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      151,
+      162
+    ],
+    "text": "đau đầu nhẹ",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [
+      "isFamily",
+      "isHistorical"
+    ],
+    "candidates": [
+      "R51"
+    ],
+    "position": [
+      310,
+      317
+    ],
+    "text": "đau đầu",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isFamily"
+    ],
+    "candidates": [
+      "K21.0",
+      "K21.9"
+    ],
+    "position": [
+      377,
+      411
+    ],
+    "text": "bệnh trào ngược dạ dày - thực quản",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isFamily",
+      "isHistorical"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      580,
+      587
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      787,
+      798
+    ],
+    "text": "glucose máu",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      800,
+      810
+    ],
+    "text": "4,9 mmol/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  }
+]

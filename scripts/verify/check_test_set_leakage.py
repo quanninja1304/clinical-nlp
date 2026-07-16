@@ -24,14 +24,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--scope",
-        choices=("all", "data", "training", "tuning"),
+        choices=(
+            "all",
+            "data",
+            "training",
+            "tuning",
+            "candidate_linking",
+            "llm_adapter",
+            "stress_eval",
+        ),
         default="all",
         help="Subset of manifests/configs to inspect.",
     )
     args = parser.parse_args(argv)
 
     report = check_test_set_leakage(args.root, scope=args.scope)
-    print(json.dumps(report.to_dict(), ensure_ascii=True, indent=2, sort_keys=True))
+    payload = {"scope": args.scope, **report.to_dict()}
+    print(json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True))
     return 0 if report.passed else 1
 
 

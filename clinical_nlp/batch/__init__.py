@@ -5,6 +5,7 @@ from clinical_nlp.batch.inference import (
     BatchRunReport,
     FileRunResult,
     build_default_pipeline,
+    build_pipeline_from_production_config,
     run_batch_inference,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "BatchRunReport",
     "FileRunResult",
     "build_default_pipeline",
+    "build_pipeline_from_production_config",
     "run_batch_inference",
 ]

@@ -14,6 +14,7 @@ BLOCKED_PURPOSES = {
     "training",
     "threshold_tuning",
     "labeled_evaluation",
+    "stress_evaluation",
 }
 BLOCKED_SPLITS = {"seed", "dev", "silver"}
 ALLOWED_PURPOSES = {"audit", "batch_inference", "submission_packaging"}
@@ -101,11 +102,24 @@ def _collect_references(
 ) -> list[_Reference]:
     references: list[_Reference] = []
 
-    if scope in {"all", "data", "training"}:
+    if scope in {
+        "all",
+        "data",
+        "training",
+        "candidate_linking",
+        "llm_adapter",
+    }:
         references.extend(_split_references(root_path, manifest))
         references.extend(_manual_annotation_references(manifest))
 
-    if scope in {"all", "training", "tuning"}:
+    if scope in {
+        "all",
+        "training",
+        "tuning",
+        "candidate_linking",
+        "llm_adapter",
+        "stress_eval",
+    }:
         references.extend(_config_references(root_path, manifest, scope=scope))
 
     return references
@@ -176,6 +190,8 @@ def _config_references(
         if scope == "training" and purpose not in {"training", "manual_annotation"}:
             continue
         if scope == "tuning" and purpose not in {"threshold_tuning", "labeled_evaluation"}:
+            continue
+        if scope == "stress_eval" and purpose != "stress_evaluation":
             continue
 
         config_path = root_path / str(config_info.get("path", ""))

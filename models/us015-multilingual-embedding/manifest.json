@@ -1,0 +1,71 @@
+{
+  "schema_version": "clinical-nlp-model-artifact-v1",
+  "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "license": "Apache-2.0",
+  "source": "Sentence Transformers paraphrase-multilingual-MiniLM-L12-v2 loaded locally through Hugging Face Transformers",
+  "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "local_path": "models/us015-multilingual-embedding",
+  "weight_path": "models/us015-multilingual-embedding/model",
+  "parameter_count": 117653760,
+  "parameter_count_status": "measured_from_strict_offline_local_automodel",
+  "embedding_dimension": 384,
+  "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+  "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+  "uses_external_api": false,
+  "normal_inference_network_required": false,
+  "weights_required": true,
+  "weights_committed": false,
+  "indexes_committed": false,
+  "index_algorithm": "exact_cosine_flat",
+  "index_schema_version": "clinical-nlp-embedding-index-v2",
+  "index_builder": "scripts/build_embedding_indexes.py",
+  "terminology_indexes": {
+    "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+    "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+  },
+  "index_build_artifacts": {
+    "icd10": {
+      "term_count": 5,
+      "embedding_entry_count": 20,
+      "embedding_dimension": 384,
+      "size_bytes": 29280,
+      "sha256": "c4925cefd7d886fca7c47628cf1cecdf00038fd0cbd5ce5edaf2e43f70b5bdd4",
+      "source_fingerprint": "70e74cdd1949990b99e091dfe98f27c997dbfc4b0ddd2a3084bdab5e86e8f339"
+    },
+    "rxnorm": {
+      "term_count": 5,
+      "embedding_entry_count": 13,
+      "embedding_dimension": 384,
+      "size_bytes": 21699,
+      "sha256": "50ed698537d84c8c7d05561bcb7d63b78908550efc21bed05f2eb05fc83e6991",
+      "source_fingerprint": "60363db80616615e8d9db85f1cac9fa1bc6b8651fc686a58168be4723838b17d"
+    }
+  },
+  "terminology_inputs": {
+    "icd10": "data/terminology/minimal/icd10_terms.tsv",
+    "rxnorm": "data/terminology/minimal/rxnorm_terms.tsv",
+    "aliases": "data/terminology/minimal/aliases.tsv"
+  },
+  "target_hardware": "RTX 3090-class GPU with 24GB VRAM for index build; CPU query supported",
+  "measured_runtime": {
+    "device": "NVIDIA GeForce RTX 3090 Ti",
+    "model_regular_file_bytes": 499562602,
+    "model_safetensors_bytes": 470641600,
+    "load_milliseconds": 715.42,
+    "encode_text_count": 4,
+    "encode_milliseconds": 200.76,
+    "milliseconds_per_text": 50.19,
+    "peak_torch_vram_bytes": 480734720,
+    "index_build_encoded_entries": 33,
+    "index_build_elapsed_seconds": 2.538332628999342,
+    "index_build_milliseconds_per_entry": 76.91917057573764,
+    "index_build_peak_torch_vram_allocated_bytes": 510923264,
+    "index_build_peak_torch_vram_reserved_bytes": 522190848
+  },
+  "commands": {
+    "build_indexes": "python scripts/build_embedding_indexes.py --model-path models/us015-multilingual-embedding/model --output-dir models/us015-multilingual-embedding/indexes --device cuda",
+    "runtime_guard": "python scripts/verify/check_runtime_constraints.py"
+  }
+}

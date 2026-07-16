@@ -1,0 +1,89 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      130,
+      142
+    ],
+    "text": "buồn nôn nhẹ",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      313,
+      316
+    ],
+    "text": "AST",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      349,
+      355
+    ],
+    "text": "42 U/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      357,
+      360
+    ],
+    "text": "WBC",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      362,
+      369
+    ],
+    "text": "6,7 G/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "360047"
+    ],
+    "position": [
+      536,
+      552
+    ],
+    "text": "chlorpheniramine",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "K21.0",
+      "K21.9"
+    ],
+    "position": [
+      640,
+      667
+    ],
+    "text": "trào ngược dạ dày thực quản",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      727,
+      738
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  }
+]

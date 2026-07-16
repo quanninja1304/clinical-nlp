@@ -24,7 +24,8 @@
     }
   ],
   "public_test_audit": {
-    "source_zip": "D:/REsearch/vtar/input.zip",
+    "source_zip": "input.zip",
+    "source_zip_sha256": "46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35",
     "zip_layout": "input/1.txt..input/100.txt",
     "file_count": 100,
     "length_chars": {
@@ -73,12 +74,32 @@
       "purpose": "training"
     },
     {
+      "path": "configs/ner_training.json",
+      "purpose": "training"
+    },
+    {
+      "path": "configs/cross_encoder_training.json",
+      "purpose": "training"
+    },
+    {
       "path": "configs/tuning.json",
+      "purpose": "threshold_tuning"
+    },
+    {
+      "path": "configs/pareto_selection.json",
       "purpose": "threshold_tuning"
     },
     {
       "path": "configs/evaluation.json",
       "purpose": "labeled_evaluation"
+    },
+    {
+      "path": "configs/llm_adapter_evaluation.json",
+      "purpose": "labeled_evaluation"
+    },
+    {
+      "path": "configs/stress_evaluation.json",
+      "purpose": "stress_evaluation"
     },
     {
       "path": "configs/audit.json",
@@ -87,13 +108,22 @@
   ],
   "generation_commands": [
     "manual synthetic examples committed in data/training/splits/*.jsonl",
-    "python -c \"audit D:/REsearch/vtar/input.zip as unlabeled structure-only public test data\"",
+    "manual deterministic US-013 numbered-section augmentation in data/training/splits/silver.jsonl",
+    "python -c \"audit repo-root input.zip as unlabeled structure-only public test data\"",
+    "python scripts/train_ner.py --validate-only",
+    "python scripts/train_ner.py --device cuda --fp16",
+    "python scripts/train_cross_encoder.py --validate-only",
+    "python scripts/train_cross_encoder.py --device cuda",
+    "python scripts/verify/eval_llm_adapter_benchmark.py",
+    "python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
+    "python scripts/verify/compare_pareto_configurations.py",
     "python scripts/verify/check_training_data.py",
     "python scripts/verify/check_test_set_leakage.py"
   ],
   "known_silver_label_failure_modes": [
     "Template labels may miss assertion scope beyond the generated phrase.",
     "Dictionary-style medication matches may over-label brand/generic ambiguity.",
+    "US-013 numbered-section templates provide class coverage but remain small synthetic weak supervision, not replacement gold data.",
     "Silver data must not be mixed silently with seed/dev gold records."
   ]
 }

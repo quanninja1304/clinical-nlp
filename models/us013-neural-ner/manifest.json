@@ -1,0 +1,49 @@
+{
+  "schema_version": "clinical-nlp-model-artifact-v1",
+  "name": "us013-multilingual-distilbert-ner",
+  "model_name": "distilbert-base-multilingual-cased",
+  "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+  "local_path": "models/us013-neural-ner",
+  "parameter_count": 134742539,
+  "parameter_count_status": "measured_from_us013_checkpoint",
+  "uses_external_api": false,
+  "normal_inference_network_required": false,
+  "weights_required": true,
+  "weights_committed": false,
+  "active_extraction_mode": "rule",
+  "active_extraction_implementation": "clinical_nlp.extraction.rule_based",
+  "supported_extraction_modes": [
+    "rule",
+    "neural",
+    "rule_neural_hybrid"
+  ],
+  "mode_implementations": {
+    "rule": "clinical_nlp.extraction.rule_based",
+    "neural": "clinical_nlp.extraction.neural",
+    "rule_neural_hybrid": "clinical_nlp.extraction.hybrid"
+  },
+  "benchmark_decision": {
+    "metric": "official score simulator text_score",
+    "selected_mode": "rule",
+    "neural_underperforms_rule": true,
+    "scores": {
+      "rule": 1.0,
+      "neural": 0.13333333333333333,
+      "rule_neural_hybrid": 0.8181818181818182
+    }
+  },
+  "training_inputs": [
+    "data/training/splits/seed.jsonl",
+    "data/training/splits/silver.jsonl"
+  ],
+  "evaluation_input": "data/training/splits/dev.jsonl",
+  "official_test_usage": "forbidden for training, labeling, tuning, and dev evaluation",
+  "target_hardware": "RTX 3090-class GPU with 24GB VRAM",
+  "commands": {
+    "train": "python scripts/train_ner.py",
+    "evaluate_rule": "python scripts/verify/eval_extraction.py --model rule",
+    "evaluate_neural": "python scripts/verify/eval_extraction.py --model neural",
+    "evaluate_hybrid": "python scripts/verify/eval_extraction.py --model rule_neural_hybrid",
+    "benchmark_ablation": "python scripts/verify/benchmark_ner_ablation.py --device cuda"
+  }
+}

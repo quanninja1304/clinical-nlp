@@ -1,0 +1,100 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      94,
+      101
+    ],
+    "text": "ho khan",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      129,
+      137
+    ],
+    "text": "sốt 39°C",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      595,
+      598
+    ],
+    "text": "WBC",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      600,
+      608
+    ],
+    "text": "14,2 G/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      610,
+      613
+    ],
+    "text": "CRP",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      615,
+      622
+    ],
+    "text": "68 mg/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "J18"
+    ],
+    "position": [
+      694,
+      703
+    ],
+    "text": "viêm phổi",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      772,
+      783
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      887,
+      894
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  }
+]

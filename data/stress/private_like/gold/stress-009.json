@@ -1,0 +1,84 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      44,
+      51
+    ],
+    "text": "đau đầu",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [],
+    "position": [
+      187,
+      196
+    ],
+    "text": "chóng mặt",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "R51"
+    ],
+    "position": [
+      384,
+      391
+    ],
+    "text": "đau đầu",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      578,
+      589
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [
+      "7052"
+    ],
+    "position": [
+      679,
+      686
+    ],
+    "text": "morphin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      783,
+      785
+    ],
+    "text": "Hb",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      787,
+      794
+    ],
+    "text": "145 g/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  }
+]

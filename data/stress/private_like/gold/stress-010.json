@@ -1,0 +1,105 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      120,
+      125
+    ],
+    "text": "ho ít",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "J18"
+    ],
+    "position": [
+      300,
+      309
+    ],
+    "text": "viêm phổi",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isFamily"
+    ],
+    "candidates": [
+      "E11"
+    ],
+    "position": [
+      380,
+      401
+    ],
+    "text": "đái tháo đường type 2",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      509,
+      512
+    ],
+    "text": "WBC",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      513,
+      520
+    ],
+    "text": "8,1 G/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      524,
+      527
+    ],
+    "text": "CRP",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      528,
+      534
+    ],
+    "text": "9 mg/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      683,
+      694
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [
+      "isNegated",
+      "isHistorical"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      762,
+      769
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  }
+]

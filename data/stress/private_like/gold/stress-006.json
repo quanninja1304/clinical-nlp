@@ -1,0 +1,76 @@
+[
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [],
+    "position": [
+      143,
+      150
+    ],
+    "text": "khó thở",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "J18"
+    ],
+    "position": [
+      302,
+      311
+    ],
+    "text": "viêm phổi",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "7052"
+    ],
+    "position": [
+      389,
+      396
+    ],
+    "text": "morphin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      535,
+      542
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      654,
+      657
+    ],
+    "text": "CRP",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      658,
+      666
+    ],
+    "text": "3,8 mg/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  }
+]

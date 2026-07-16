@@ -1,30 +1,148 @@
 {
+  "production_config": {
+    "path": "configs/tuning/selected_thresholds.json",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "selected_configuration": "A"
+  },
   "models": [
     {
       "name": "rule-based-clinical-nlp-baseline",
+      "model_name": "rule-based-clinical-nlp-baseline",
       "source": "project-local deterministic rules",
       "local_path": "clinical_nlp",
-      "parameter_count": 0
+      "parameter_count": 0,
+      "uses_external_api": false
+    },
+    {
+      "name": "us013-multilingual-distilbert-ner",
+      "model_name": "distilbert-base-multilingual-cased",
+      "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+      "local_path": "models/us013-neural-ner",
+      "parameter_count": 134742539,
+      "uses_external_api": false
+    },
+    {
+      "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "source": "Sentence Transformers paraphrase-multilingual-MiniLM-L12-v2 loaded locally through Hugging Face Transformers",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "local_path": "models/us015-multilingual-embedding",
+      "parameter_count": 117653760,
+      "parameter_count_status": "measured_from_strict_offline_local_automodel",
+      "license": "Apache-2.0",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "embedding_dimension": 384,
+      "weights_sha256": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+      "encoder_compatibility_fingerprint": "90b27993991f3b27b75cf66a47b86a24a24f4615c40c84c6defed24c8c5ca295",
+      "uses_external_api": false
+    },
+    {
+      "name": "us017-multilingual-minilm-cross-encoder",
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+      "source": "US-017 sequence-classification head fine-tuned locally from the pinned US-015 multilingual MiniLM base",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "local_path": "models/us017-cross-encoder",
+      "parameter_count": 117654145,
+      "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+      "license": "Apache-2.0",
+      "base_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "uses_external_api": false
+    },
+    {
+      "name": "us014-qwen3-4b-instruct-2507",
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "source": "Pinned public Qwen3-4B-Instruct-2507 checkpoint loaded from local files for non-thinking assertion fallback and rerank evaluation",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "local_path": "models/us014-self-hosted-llm",
+      "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+      "parameter_count": 4022468096,
+      "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+      "license": "Apache-2.0",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "non_thinking_mode": "native_non_thinking_only",
+      "uses_external_api": false
+    },
+    {
+      "name": "us014-qwen3-8b-quality-ceiling",
+      "model_name": "Qwen/Qwen3-8B",
+      "source": "Pinned public Qwen3-8B checkpoint loaded from local files with thinking disabled; quality-ceiling benchmark only",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-8B",
+      "local_path": "models/us014-self-hosted-llm",
+      "runtime_weight_path": "models/us014-self-hosted-llm/qwen3-8b",
+      "parameter_count": 8190735360,
+      "parameter_count_status": "verified_from_upstream_safetensors_metadata_and_official_model_card",
+      "license": "Apache-2.0",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "non_thinking_mode": "chat_template_enable_thinking_false_required",
+      "uses_external_api": false
     }
   ],
   "pipeline_stages": [
     {
       "name": "entity_extraction",
+      "active_mode": "rule",
       "implementation": "clinical_nlp.extraction.rule_based",
+      "supported_modes": [
+        "rule",
+        "neural",
+        "rule_neural_hybrid"
+      ],
+      "mode_implementations": {
+        "rule": "clinical_nlp.extraction.rule_based",
+        "neural": "clinical_nlp.extraction.neural",
+        "rule_neural_hybrid": "clinical_nlp.extraction.hybrid"
+      },
       "external_api": false,
       "network_required": false,
       "normal_inference_credentials": []
     },
     {
       "name": "assertion_prediction",
+      "active_mode": "rule",
       "implementation": "clinical_nlp.assertions.rule_based",
+      "supported_modes": [
+        "rule",
+        "llm",
+        "gated_llm"
+      ],
+      "mode_implementations": {
+        "rule": "clinical_nlp.assertions.rule_based",
+        "llm": "clinical_nlp.assertions.fallback",
+        "gated_llm": "clinical_nlp.assertions.fallback"
+      },
+      "llm_model": "us014-qwen3-4b-instruct-2507",
+      "quality_ceiling_model": "us014-qwen3-8b-quality-ceiling",
+      "initial_confidence_threshold": 0.8,
+      "invalid_response_action": "atomic_rule_baseline_fallback",
       "external_api": false,
       "network_required": false,
       "normal_inference_credentials": []
     },
     {
       "name": "candidate_linking",
+      "active_mode": "alias",
       "implementation": "clinical_nlp.linking.candidate_set",
+      "supported_modes": [
+        "alias",
+        "embedding",
+        "combined",
+        "cross_encoder"
+      ],
+      "active_reranker": "none",
+      "reranker_implementation": "clinical_nlp.linking.cross_encoder",
+      "cross_encoder_model": "us017-multilingual-minilm-cross-encoder",
+      "llm_reranker_implementation": "clinical_nlp.llm.reranking",
+      "llm_reranker_model": "us014-qwen3-4b-instruct-2507",
+      "llm_reranker_role": "fixed_pool_benchmark_only",
+      "cross_encoder_pool_method": "combined",
+      "embedding_model": "us015-paraphrase-multilingual-minilm-l12-v2",
+      "index_algorithm": "exact_cosine_flat",
+      "index_schema_version": "clinical-nlp-embedding-index-v2",
+      "separate_index_paths": {
+        "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+        "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+      },
       "external_api": false,
       "network_required": false,
       "normal_inference_credentials": []
@@ -40,10 +158,30 @@
   "scan_paths": [
     "clinical_nlp/assertions",
     "clinical_nlp/batch",
+    "clinical_nlp/evaluation",
     "clinical_nlp/extraction",
     "clinical_nlp/linking",
+    "clinical_nlp/llm",
+    "clinical_nlp/runtime/production.py",
+    "clinical_nlp/tuning",
+    "clinical_nlp/training/reranker.py",
     "clinical_nlp/terminology",
     "clinical_nlp/validation",
+    "scripts/build_embedding_indexes.py",
+    "scripts/train_cross_encoder.py",
+    "scripts/verify/benchmark_cross_encoder.py",
+    "scripts/verify/calibrate_cross_encoder_thresholds.py",
+    "scripts/verify/check_us014.py",
+    "scripts/verify/check_us017.py",
+    "scripts/verify/compare_pareto_configurations.py",
+    "scripts/verify/error_analysis_report.py",
+    "scripts/verify/build_stress_eval.py",
+    "scripts/verify/check_stress_eval.py",
+    "scripts/verify/eval_assertions.py",
+    "scripts/verify/eval_candidate_linking.py",
+    "scripts/verify/eval_llm_adapter_benchmark.py",
+    "scripts/verify/eval_stress_pipeline.py",
+    "scripts/verify/measure_pipeline_coresidency_vram.py",
     "scripts/run_batch_inference.py"
   ],
   "weight_download_credentials": []
