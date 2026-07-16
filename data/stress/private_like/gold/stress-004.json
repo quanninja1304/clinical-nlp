@@ -1,0 +1,76 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      63,
+      72
+    ],
+    "text": "mệt nhiều",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      283,
+      288
+    ],
+    "text": "NEUT%",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      290,
+      294
+    ],
+    "text": "81,3",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      314,
+      325
+    ],
+    "text": "glucose máu",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      326,
+      336
+    ],
+    "text": "8,6 mmol/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "J18"
+    ],
+    "position": [
+      598,
+      607
+    ],
+    "text": "viêm phổi",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      775,
+      786
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  }
+]

@@ -166,6 +166,14 @@ def test_default_leakage_guard_llm_adapter_scope_is_clean():
     assert report.references_checked > 0
 
 
+def test_default_leakage_guard_stress_eval_scope_is_clean():
+    report = check_test_set_leakage(DATA_ROOT, scope="stress_eval")
+
+    assert report.passed
+    assert report.official_references == 0
+    assert report.references_checked == 3
+
+
 def test_leakage_guard_fails_seed_official_test_path(tmp_path):
     _write_manifest(
         tmp_path,

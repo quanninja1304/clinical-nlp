@@ -107,6 +107,20 @@ runtime reports are committed. The tracked model README and manifest record
 the exact model IDs, revisions, parameter counts, local paths, acquisition
 commands, and Apache-2.0 redistribution/notice checklist.
 
+US-018 reuses the registered rule, US-013, US-015, US-017, and US-014 4B
+components; it adds no model and changes no production runtime mode. Its
+strict-offline all-arm stress benchmark executed on the NVIDIA GeForce RTX
+3090 Ti with driver 590.44.01, 24,564 MiB total VRAM, sampled peak use of
+10,041 MiB, and zero OOM occurrences. Total wall time was 261.026 seconds; the
+4B checkpoint load took 84,444.792 ms. The local artifacts remained ignored,
+and the tracked evidence contains only small metrics/provenance metadata.
+
+The benchmark intentionally reports invalid model output. The gated assertion
+arm failed strict JSON validation, gold-span LLM reranking had 3 invalid
+documents, and end-to-end LLM reranking had 10 invalid documents after hitting
+its bounded output contract. Those results are quality/runtime evidence, not
+fallback success. No external API, credential, or network access was used.
+
 Both LLM checkpoints were executed on the RTX 3090 Ti. The 4B model loaded in
 72,564 ms and its dev assertion arm peaked at 8,114,024,448 allocated bytes;
 the 8B ceiling loaded in 198,944 ms and peaked at 16,459,015,168 bytes. They

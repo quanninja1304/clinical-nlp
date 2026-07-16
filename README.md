@@ -274,6 +274,10 @@ python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder
 python scripts/verify/check_us014.py --device cuda
 python scripts/verify/check_us017.py --device cuda
 python scripts/verify/error_analysis_report.py
+python scripts/verify/build_stress_eval.py
+python scripts/verify/check_stress_eval.py
+python scripts/verify/check_test_set_leakage.py --scope stress_eval
+python scripts/verify/eval_stress_pipeline.py --all
 ```
 
 The recorded same-dev US-013 ablation produced:
@@ -354,6 +358,26 @@ the temporary package validated. Inputs and outputs stayed under temporary
 paths; no official file was labeled or used for training or tuning. This audit
 is operational evidence only, not a labeled quality score.
 
+US-018 adds a separate frozen private-like diagnostic set under
+`data/stress/private_like/`. Its ten 1,016--1,195 character synthetic notes
+contain 70 entities across all official types and the required long-note,
+assertion-scope, Unicode/raw-offset, lab, medication, and candidate-linking
+cases. The canonical fingerprint is
+`1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31`.
+It is evaluation-only: `input.zip` contributed aggregate structure statistics
+only, and neither stress nor official data may be used to tune or select a
+configuration.
+
+The real RTX 3090 Ti all-arm run found rule extraction best but brittle
+(`text_score 0.537548`), with neural `0.183594` and hybrid `0.398056`.
+Gold-span pure LLM assertions improved the eligible score from `0.750000` to
+`0.857143`, while the gated arm had a strict JSON failure. Alias, embedding,
+and combined candidate arms tied at `1.0`; cross-encoder scored `0.240196` and
+the invalid-response-penalized LLM arm `0.602941`. The rule/rule/alias
+end-to-end baseline scored `0.533887`. These results retain the existing
+production defaults and motivate independent US-016 calibration plus new
+US-013 long-note/raw-offset data; the frozen stress set is not that data.
+
 Run the full test suite:
 
 ```powershell
@@ -415,6 +439,9 @@ commands, known limitations, and hardware assumptions.
   model is a quality ceiling, never the production default merely because it
   fits below 9B.
 - No external APIs or network calls are used during normal inference.
+- The frozen US-018 set has only ten synthetic notes. It exposes rule
+  brittleness and LLM schema failures but is diagnostic only, cannot estimate
+  public-test quality, and cannot be reused for model/threshold/prompt tuning.
 
 ## Hardware Assumptions
 

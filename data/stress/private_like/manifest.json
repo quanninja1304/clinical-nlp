@@ -1,0 +1,231 @@
+{
+  "created_at": "2026-07-14",
+  "dataset_id": "private-like-synthetic-v1",
+  "description": "Ten frozen, independently composed synthetic Vietnamese clinical notes for evaluation and runtime stress testing only.",
+  "fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+  "maximum_character_count": 2500,
+  "minimum_character_count": 800,
+  "policy": {
+    "evaluation_only": true,
+    "frozen": true,
+    "model_selection_allowed": false,
+    "threshold_tuning_allowed": false,
+    "training_allowed": false
+  },
+  "provenance": {
+    "creation_method": "manual scenario authoring with deterministic inline span compilation",
+    "input_zip_used_for_labels": false,
+    "license": "project-internal synthetic fixture",
+    "note": "Only aggregate length/structure counts previously recorded in the training manifest informed the broad profile; no organizer text, prediction, label, or per-file statistic was copied.",
+    "public_aggregate_profile": {
+      "dosage_pattern_files": 15,
+      "file_count": 100,
+      "files_with_3plus_headers": 74,
+      "lab_pattern_files": 1,
+      "length_chars": {
+        "max": 4428,
+        "mean": 1323.4,
+        "median": 1222.5,
+        "min": 136
+      },
+      "numbered_header_files": 98,
+      "vital_shorthand_files": 1
+    },
+    "public_aggregate_source_field": "public_test_audit",
+    "public_aggregate_source_manifest": "data/training/manifest.json",
+    "public_content_copied": false,
+    "public_per_file_output_accessed": false,
+    "public_per_file_text_accessed": false,
+    "source_name": "project-internal independently authored synthetic scenarios"
+  },
+  "record_count": 10,
+  "records": [
+    {
+      "character_count": 1059,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "symptom_vs_diagnosis",
+        "lab_name_result_split",
+        "medication_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-001.json",
+      "gold_sha256": "f5d437c3faf21eb94223eea6e147ad4ccb873aae2b68b49ad99123011361a386",
+      "id": "stress-001",
+      "newline_style": "lf",
+      "raw_sha256": "4fb3387f4317779ba069251d87e72020733cf65e94249f1119cd516cdd67d94a",
+      "scenario_family": "acute_respiratory_admission",
+      "text_path": "notes/stress-001.txt"
+    },
+    {
+      "character_count": 1050,
+      "coverage_tags": [
+        "negation_hard_cases",
+        "history",
+        "family",
+        "candidate_linking_hard_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-002.json",
+      "gold_sha256": "87b1ede3b96658d055287c4f5d0f9aef7bc3f9a29525d39f5de67ba01d43e661",
+      "id": "stress-002",
+      "newline_style": "lf",
+      "raw_sha256": "e3c0fb04a961f159f0838180503409b22b5a09a5922ad93df5b7328e51c7a911",
+      "scenario_family": "family_history_and_negation",
+      "text_path": "notes/stress-002.txt"
+    },
+    {
+      "character_count": 1062,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "history",
+        "medication_cases",
+        "candidate_linking_hard_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-003.json",
+      "gold_sha256": "96db3b9677c1bf8687bc7c14c5a0c00eff8e364eff5646a3da097a8d30d47807",
+      "id": "stress-003",
+      "newline_style": "lf",
+      "raw_sha256": "df4420ef1a5f17a7af333945d29c98bb9a0847bbb38300080c6ca9157118945e",
+      "scenario_family": "postoperative_analgesia_review",
+      "text_path": "notes/stress-003.txt"
+    },
+    {
+      "character_count": 1078,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "symptom_vs_diagnosis",
+        "lab_name_result_split"
+      ],
+      "features": [
+        "crlf"
+      ],
+      "gold_path": "gold/stress-004.json",
+      "gold_sha256": "15ed7789544e1b759868d79c5031628e925b8aabe7cb7929e46958d5e8d58778",
+      "id": "stress-004",
+      "newline_style": "crlf",
+      "raw_sha256": "ad1ef3e6feedd1e11ee3e7b5459ea71494938b94ed9f57f34932042120b6885f",
+      "scenario_family": "crlf_laboratory_observation",
+      "text_path": "notes/stress-004.txt"
+    },
+    {
+      "character_count": 1195,
+      "coverage_tags": [
+        "symptom_vs_diagnosis",
+        "lab_name_result_split",
+        "medication_cases",
+        "candidate_linking_hard_cases"
+      ],
+      "features": [
+        "unicode_combining",
+        "unicode_variation_selector"
+      ],
+      "gold_path": "gold/stress-005.json",
+      "gold_sha256": "76ec254c7e5cdb9a941e4021b2c5e596d1d80788184b7b4e8ed9722404a6de55",
+      "id": "stress-005",
+      "newline_style": "lf",
+      "raw_sha256": "888cd38331780d5b63a3b1f2d2fa11ab4e04ef6418461f98f0a1fef536af7963",
+      "scenario_family": "unicode_normalization_consult",
+      "text_path": "notes/stress-005.txt"
+    },
+    {
+      "character_count": 1016,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "negation_hard_cases",
+        "history",
+        "medication_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-006.json",
+      "gold_sha256": "7a6a2628c3c2dc036c4d5d4c51a98c7574e22bf0b43ba2f05220422d125c0c8b",
+      "id": "stress-006",
+      "newline_style": "lf",
+      "raw_sha256": "845fc693e307ce400c93fc2bf304bc7859c54122d06e54fcc1a52af16339fea0",
+      "scenario_family": "remote_critical_care_history",
+      "text_path": "notes/stress-006.txt"
+    },
+    {
+      "character_count": 1049,
+      "coverage_tags": [
+        "history",
+        "family",
+        "symptom_vs_diagnosis",
+        "candidate_linking_hard_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-007.json",
+      "gold_sha256": "668979040600b903eea293bc6dd345b334d3f8fd0ef552ea7b16cd9fd958ada1",
+      "id": "stress-007",
+      "newline_style": "lf",
+      "raw_sha256": "e6301cc02e951ad935f3f9863c8c068c783499688167cda64625250e6e434e1d",
+      "scenario_family": "multigenerational_family_review",
+      "text_path": "notes/stress-007.txt"
+    },
+    {
+      "character_count": 1138,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "lab_name_result_split",
+        "medication_cases",
+        "candidate_linking_hard_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-008.json",
+      "gold_sha256": "004fb47044bbe8bc6719bf847eae82357c1296edf3b26fd86ddd74eb33d91a39",
+      "id": "stress-008",
+      "newline_style": "lf",
+      "raw_sha256": "ccb4702dadf2a9968c63a6a4d2540a0d099b810fbc2f256bfa283e88092a55e5",
+      "scenario_family": "day_unit_infusion_monitoring",
+      "text_path": "notes/stress-008.txt"
+    },
+    {
+      "character_count": 1053,
+      "coverage_tags": [
+        "negation_hard_cases",
+        "history",
+        "symptom_vs_diagnosis",
+        "medication_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-009.json",
+      "gold_sha256": "d9e036741369080b2c93afc9c151fd629f0da29b9ff1cea01b05101389ac70a8",
+      "id": "stress-009",
+      "newline_style": "lf",
+      "raw_sha256": "8e4eec27ea00164bd3c66a0888e3803aebe57cad1d2939bccd1632e04e70ed5b",
+      "scenario_family": "neurology_boundary_and_scope",
+      "text_path": "notes/stress-009.txt"
+    },
+    {
+      "character_count": 1172,
+      "coverage_tags": [
+        "long_clinical_sections",
+        "negation_hard_cases",
+        "family",
+        "lab_name_result_split",
+        "medication_cases"
+      ],
+      "features": [],
+      "gold_path": "gold/stress-010.json",
+      "gold_sha256": "711001af765e0cd2cc0e7608ecd998b99ed872f1f5407742c0327c89f51c40cd",
+      "id": "stress-010",
+      "newline_style": "lf",
+      "raw_sha256": "87e5019d0f36e644146b2c068dba82e4eb24ac37aaf2772eef51662b80374721",
+      "scenario_family": "multidisciplinary_discharge_reconciliation",
+      "text_path": "notes/stress-010.txt"
+    }
+  ],
+  "required_coverage_tags": [
+    "long_clinical_sections",
+    "negation_hard_cases",
+    "history",
+    "family",
+    "symptom_vs_diagnosis",
+    "lab_name_result_split",
+    "medication_cases",
+    "candidate_linking_hard_cases"
+  ],
+  "schema_version": "clinical-nlp-private-like-stress-v1",
+  "terminology_root": "data/terminology/minimal"
+}

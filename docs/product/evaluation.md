@@ -212,6 +212,43 @@ is broken.
 The official score simulator remains the main optimization target once enough
 pipeline components exist to run it end to end.
 
+## Recorded Private-Like Stress Evaluation
+
+US-018 freezes ten independently authored 1,016--1,195 character notes before
+model execution. Component-isolated assertion and candidate arms use gold spans
+while removing gold assertions and candidates from predictor input; named
+end-to-end arms use actual extraction output and change one component from the
+rule/rule/alias baseline. Missing artifacts are skips with null metrics. Started
+runtime, schema, identifier, and pool failures remain failures or invalid
+completed arms and never inherit fallback quality.
+
+The RTX 3090 Ti run produced these primary diagnostics:
+
+| Component arm | Primary metric | Result |
+| --- | ---: | --- |
+| rule extraction | `text_score` 0.537548 | best extraction arm, still brittle |
+| neural extraction | `text_score` 0.183594 | degraded rule |
+| rule-neural hybrid | `text_score` 0.398056 | degraded rule |
+| rule assertions on gold spans | official `assertions_score` 0.850000; eligible diagnostic 0.750000 | historical F1 0.0 |
+| pure 4B LLM assertions | official `assertions_score` 0.914286; eligible diagnostic 0.857143 | improved rule; all 10 responses valid |
+| gated 4B LLM assertions | no quality metric | strict JSON failure after arm start |
+| alias / embedding / combined | `candidates_score` 1.000000 | tied |
+| cross-encoder | `candidates_score` 0.240196 | degraded alias |
+| 4B LLM rerank | `candidates_score` 0.602941 | invalid on 3/10 documents; acceptance failed |
+
+The rule/rule/alias end-to-end baseline scored `0.533887`; embedding and
+combined tied it, cross-encoder fell to `0.427084`, neural extraction fell to
+`0.186802`, and hybrid extraction fell to `0.403086`. Invalid end-to-end LLM
+responses were scored with empty document candidate output or null strict-arm
+quality, not with rule/alias substitutions.
+
+This diagnostic set demonstrates fixture bias and brittleness, especially for
+lab-result and symptom extraction. It does not select a new default: rule,
+rule, and alias remain active until broader independent data validates a
+change. US-016 owns assertion calibration, and US-013 should be revisited with
+new document-disjoint long-note/raw-offset data. The stress set itself is
+forbidden for that training or tuning.
+
 ## Acceptance Gates
 
 - Schema validator rejects missing fields, wrong field types, invalid entity

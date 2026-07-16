@@ -1,0 +1,14 @@
+{
+  "name": "us018_private_like_stress_evaluation",
+  "purpose": "stress_evaluation",
+  "uses_labels": true,
+  "input_paths": [
+    "data/stress/private_like/manifest.json",
+    "data/stress/private_like/notes/*.txt",
+    "data/stress/private_like/gold/*.json"
+  ],
+  "frozen": true,
+  "used_for_training": false,
+  "used_for_tuning": false,
+  "official_test_usage": "aggregate structure statistics only; no official text, labels, predictions, or tuning"
+}

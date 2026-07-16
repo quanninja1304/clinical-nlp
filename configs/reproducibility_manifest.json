@@ -23,7 +23,13 @@
     "rxnorm_terms": "data/terminology/minimal/rxnorm_terms.tsv",
     "aliases": "data/terminology/minimal/aliases.tsv",
     "cross_encoder_training_config": "data/training/configs/cross_encoder_training.json",
-    "llm_adapter_evaluation_config": "data/training/configs/llm_adapter_evaluation.json"
+    "llm_adapter_evaluation_config": "data/training/configs/llm_adapter_evaluation.json",
+    "stress_evaluation_config": "data/training/configs/stress_evaluation.json",
+    "stress_evaluation_root": "data/stress/private_like",
+    "stress_evaluation_manifest": "data/stress/private_like/manifest.json",
+    "stress_evaluation_distribution": "data/stress/private_like/distribution.json",
+    "stress_evaluation_fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "stress_evaluation_policy": "frozen evaluation-only; no training, tuning, prompt selection, threshold selection, or model selection; input.zip contributes aggregate structure statistics only"
   },
   "model": {
     "registry": "configs/runtime_constraints.json",
@@ -319,6 +325,76 @@
     "tuned_on": "data/training/splits/dev.jsonl",
     "official_test_usage": "forbidden"
   },
+  "stress_evaluation": {
+    "story": "US-018",
+    "evidence": "docs/stories/epics/E01-clinical-nlp-core/US-018-private-like-stress-evaluation-evidence.json",
+    "dataset_fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "documents": 10,
+    "entities": 70,
+    "frozen_before_evaluation": true,
+    "used_for_training": false,
+    "used_for_tuning_or_model_selection": false,
+    "public_test_labels_or_predictions_used": false,
+    "strict_fallback_policy": "missing optional artifacts are skips; started model/schema/runtime failures never inherit baseline quality",
+    "execution": {
+      "status": "executed_with_explicit_model_failures",
+      "raw_report_status": "failed",
+      "component_statuses": {
+        "extraction": "completed",
+        "assertions": "failed",
+        "candidates": "partial",
+        "end_to_end": "failed"
+      },
+      "failed_or_invalid_arms": {
+        "assertions_failed": [
+          "gated_llm"
+        ],
+        "candidates_invalid_completed": [
+          "llm"
+        ],
+        "end_to_end_failed": [
+          "rule_llm_alias",
+          "rule_gated_llm_alias"
+        ],
+        "end_to_end_invalid_completed": [
+          "rule_rule_llm_rerank"
+        ]
+      },
+      "device": "cuda",
+      "elapsed_seconds": 261.0256933560013,
+      "sampled_peak_gpu_memory_mib": 10041,
+      "oom_occurrences": 0
+    },
+    "extraction_text_score": {
+      "rule": 0.5375478927203065,
+      "neural": 0.18359375,
+      "rule_neural_hybrid": 0.39805555555555555
+    },
+    "assertion_eligible_score": {
+      "rule": 0.75,
+      "llm": 0.8571428571428571,
+      "gated_llm": null
+    },
+    "candidate_score": {
+      "alias": 1.0,
+      "embedding": 1.0,
+      "combined": 1.0,
+      "cross_encoder": 0.24019607843137247,
+      "llm_invalid_response_penalized": 0.6029411764705882
+    },
+    "end_to_end_final_score": {
+      "rule_rule_alias": 0.533886573196918,
+      "neural_rule_alias": 0.18680160984848487,
+      "hybrid_rule_alias": 0.4030860215053763,
+      "rule_rule_embedding": 0.533886573196918,
+      "rule_rule_combined": 0.533886573196918,
+      "rule_rule_cross_encoder": 0.4270844147818564,
+      "rule_rule_llm_rerank_invalid": 0.39762283693318173,
+      "rule_llm_alias": null,
+      "rule_gated_llm_alias": null
+    },
+    "decision": "stress reveals rule brittleness, but neural/hybrid and rerankers do not justify promotion; keep rule/rule/alias defaults and use independent data for US-016 and US-013 follow-up"
+  },
   "commands": {
     "setup": "python -m pip install -r requirements.txt",
     "train_ner": "python scripts/train_ner.py",
@@ -347,6 +423,10 @@
     "calibrate_embedding_thresholds": "python scripts/verify/calibrate_embedding_thresholds.py",
     "check_candidate_leakage": "python scripts/verify/check_test_set_leakage.py --scope candidate_linking",
     "check_us015": "python scripts/verify/check_us015.py",
+    "build_stress_evaluation": "./.conda/bin/python scripts/verify/build_stress_eval.py",
+    "check_stress_evaluation": "./.conda/bin/python scripts/verify/check_stress_eval.py",
+    "check_stress_leakage": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval",
+    "eval_stress_pipeline": "./.conda/bin/python scripts/verify/eval_stress_pipeline.py --all",
     "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
     "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
     "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
@@ -364,7 +444,8 @@
     "US-014 executed both LLM sizes, strict assertion/reranking evaluations, and selected-4B full-pipeline co-residency; rule assertions and alias candidate linking remain active defaults because neither LLM arm improved the perfect current baselines.",
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
-    "No external APIs or normal-inference network calls."
+    "No external APIs or normal-inference network calls.",
+    "The frozen US-018 corpus has ten synthetic notes and is diagnostic only; it exposed extraction brittleness and invalid LLM responses but is forbidden for training, prompt/threshold tuning, or model selection."
   ],
   "hardware_assumptions": {
     "training": "RTX 3090-class GPU with 24GB VRAM",
@@ -377,6 +458,15 @@
       "small_peak_vram_bytes": 8114024448,
       "ceiling_load_latency_ms": 198944.0,
       "ceiling_peak_vram_bytes": 16459015168
+    },
+    "stress_evaluation": {
+      "gpu": "NVIDIA GeForce RTX 3090 Ti",
+      "driver_version": "590.44.01",
+      "total_vram_mib": 24564,
+      "sampled_peak_vram_mib": 10041,
+      "elapsed_seconds": 261.0256933560013,
+      "llm_load_latency_ms": 84444.79240800138,
+      "oom_occurrences": 0
     },
     "normal_inference": "Selected rule mode is CPU-only; neural and hybrid ablations use an RTX 3090-class GPU",
     "gpu_required_for_neural": true,

@@ -1,0 +1,77 @@
+[
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [],
+    "position": [
+      98,
+      105
+    ],
+    "text": "đau đầu",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [
+      "isFamily"
+    ],
+    "candidates": [
+      "E11"
+    ],
+    "position": [
+      312,
+      333
+    ],
+    "text": "đái tháo đường type 2",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "K21.0",
+      "K21.9"
+    ],
+    "position": [
+      571,
+      598
+    ],
+    "text": "trào ngược dạ dày thực quản",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [
+      "isNegated"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      724,
+      731
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      845,
+      856
+    ],
+    "text": "glucose máu",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      860,
+      870
+    ],
+    "text": "5,1 mmol/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  }
+]

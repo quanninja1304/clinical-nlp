@@ -1,0 +1,56 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      180,
+      195
+    ],
+    "text": "khát nước nhiều",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "E11"
+    ],
+    "position": [
+      364,
+      388
+    ],
+    "text": "đái tháo đường type 2",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      525,
+      530
+    ],
+    "text": "HbA1c",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      532,
+      536
+    ],
+    "text": "8,2%",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "1660761"
+    ],
+    "position": [
+      624,
+      633
+    ],
+    "text": "capsaicin",
+    "type": "THUỐC"
+  }
+]

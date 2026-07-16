@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
             "tuning",
             "candidate_linking",
             "llm_adapter",
+            "stress_eval",
         ),
         default="all",
         help="Subset of manifests/configs to inspect.",

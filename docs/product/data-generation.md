@@ -119,3 +119,20 @@ Every data source should record:
 
 If any non-pipeline external reference is used manually, document it as
 provenance and keep the reproducible pipeline independent of that step.
+
+## Frozen Private-Like Stress Data
+
+`data/stress/private_like/` is a separate evaluation-only surface. It is not a
+fifth training split and must never be referenced by optimizer, prompt tuning,
+threshold calibration, or model-selection configuration. The deterministic
+builder uses independently authored synthetic notes, current terminology rows,
+and the aggregate public-input structure profile above. It does not read or
+copy an individual `input.zip` note, label, or pipeline prediction.
+
+The tracked corpus is frozen at fingerprint
+`1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31`.
+Before quality evaluation, the builder must reproduce every expected byte and
+the validator must confirm raw end-exclusive offsets, official types, canonical
+assertion/candidate ordering, known terminology codes, and required edge-case
+coverage. A result on this set may create independent follow-up data work; it
+must not cause the frozen notes or labels to be revised.

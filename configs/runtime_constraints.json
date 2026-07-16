@@ -152,6 +152,7 @@
   "scan_paths": [
     "clinical_nlp/assertions",
     "clinical_nlp/batch",
+    "clinical_nlp/evaluation",
     "clinical_nlp/extraction",
     "clinical_nlp/linking",
     "clinical_nlp/llm",
@@ -164,9 +165,12 @@
     "scripts/verify/calibrate_cross_encoder_thresholds.py",
     "scripts/verify/check_us014.py",
     "scripts/verify/check_us017.py",
+    "scripts/verify/build_stress_eval.py",
+    "scripts/verify/check_stress_eval.py",
     "scripts/verify/eval_assertions.py",
     "scripts/verify/eval_candidate_linking.py",
     "scripts/verify/eval_llm_adapter_benchmark.py",
+    "scripts/verify/eval_stress_pipeline.py",
     "scripts/verify/measure_pipeline_coresidency_vram.py",
     "scripts/run_batch_inference.py"
   ],

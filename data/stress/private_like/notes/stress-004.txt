@@ -1,0 +1,8 @@
+1. PHIẾU THEO DÕI NỘI KHOA
+Người bệnh nữ 67 tuổi nhập viện vì mệt nhiều và ăn kém hai ngày. Khi hỏi trực tiếp, người bệnh phủ nhận đau ngực, vẫn đi lại trong phòng với trợ giúp. Da niêm hồng nhạt, không phù, lượng nước tiểu được ghi đầy đủ.
+2. KẾT QUẢ BUỔI SÁNG
+Máy huyết học trả NEUT%: 81,3; bảng sinh hóa ghi glucose máu 8,6 mmol/L. Mẫu không tan máu, thời điểm lấy mẫu trước bữa sáng đã được xác nhận. Điều dưỡng gọi bác sĩ trực vì tỷ lệ bạch cầu trung tính tăng so với hôm qua.
+3. ĐÁNH GIÁ LÂM SÀNG
+Khám phổi có ít ran ở đáy trái. Sau khi đối chiếu phim và biểu hiện toàn thân, bác sĩ ghi viêm phổi trong phần đánh giá, đồng thời tiếp tục tìm nguyên nhân khiến đường máu tăng. Đây chưa phải bằng chứng đủ để gán bệnh chuyển hóa mạn tính.
+4. XỬ TRÍ VÀ BÀN GIAO
+Cho paracetamol khi nhiệt độ vượt 38,5°C, khuyến khích uống từng ngụm nhỏ và theo dõi tri giác. Ca chiều cần kiểm tra lại nhiệt độ, nhịp thở và SpO2; nếu khó thở hoặc huyết áp giảm phải báo bác sĩ ngay. Toàn bộ xuống dòng của phiếu này cố ý giữ CRLF để kiểm tra hệ tọa độ ký tự thô khi đọc và ghi kết quả.

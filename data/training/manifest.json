@@ -94,6 +94,10 @@
       "purpose": "labeled_evaluation"
     },
     {
+      "path": "configs/stress_evaluation.json",
+      "purpose": "stress_evaluation"
+    },
+    {
       "path": "configs/audit.json",
       "purpose": "audit"
     }

@@ -1,0 +1,83 @@
+[
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      112,
+      126
+    ],
+    "text": "đau tại vết mổ",
+    "type": "TRIỆU_CHỨNG"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "161"
+    ],
+    "position": [
+      274,
+      285
+    ],
+    "text": "paracetamol",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "7052"
+    ],
+    "position": [
+      347,
+      354
+    ],
+    "text": "morphin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [
+      "isHistorical"
+    ],
+    "candidates": [
+      "1191"
+    ],
+    "position": [
+      422,
+      429
+    ],
+    "text": "aspirin",
+    "type": "THUỐC"
+  },
+  {
+    "assertions": [],
+    "candidates": [
+      "K21.0",
+      "K21.9"
+    ],
+    "position": [
+      655,
+      689
+    ],
+    "text": "bệnh trào ngược dạ dày - thực quản",
+    "type": "CHẨN_ĐOÁN"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      825,
+      827
+    ],
+    "text": "Hb",
+    "type": "TÊN_XÉT_NGHIỆM"
+  },
+  {
+    "assertions": [],
+    "candidates": [],
+    "position": [
+      829,
+      836
+    ],
+    "text": "126 g/L",
+    "type": "KẾT_QUẢ_XÉT_NGHIỆM"
+  }
+]

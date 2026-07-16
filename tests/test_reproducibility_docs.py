@@ -121,6 +121,28 @@ def test_manifest_records_required_data_model_and_commands():
         assert (PROJECT_ROOT / entry["local_path"]).exists()
     assert (PROJECT_ROOT / manifest["data"]["training_root"]).exists()
     assert (PROJECT_ROOT / manifest["data"]["terminology_root"]).exists()
+    assert manifest["data"]["stress_evaluation_root"] == (
+        "data/stress/private_like"
+    )
+    assert manifest["data"]["stress_evaluation_fingerprint_sha256"] == (
+        "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31"
+    )
+    stress = manifest["stress_evaluation"]
+    assert stress["frozen_before_evaluation"] is True
+    assert stress["used_for_training"] is False
+    assert stress["used_for_tuning_or_model_selection"] is False
+    assert stress["public_test_labels_or_predictions_used"] is False
+    assert stress["execution"]["raw_report_status"] == "failed"
+    assert stress["execution"]["component_statuses"] == {
+        "extraction": "completed",
+        "assertions": "failed",
+        "candidates": "partial",
+        "end_to_end": "failed",
+    }
+    assert stress["execution"]["oom_occurrences"] == 0
+    assert stress["extraction_text_score"]["rule"] > stress[
+        "extraction_text_score"
+    ]["rule_neural_hybrid"]
     assert manifest["hardware_assumptions"]["gpu_required_for_neural"] is True
     assert "RTX 3090 Ti" in manifest["hardware_assumptions"]["verified_gpu"]
     assert manifest["commands"]["train_ner"] == "python scripts/train_ner.py"
@@ -139,6 +161,7 @@ def test_manifest_records_required_data_model_and_commands():
     assert "check_us017" in manifest["commands"]
     assert "calibrate_embedding_thresholds" in manifest["commands"]
     assert "runtime_guard" in manifest["commands"]
+    assert manifest["commands"]["eval_stress_pipeline"].endswith("--all")
     assert "batch_inference" in manifest["commands"]
     assert "--model rule" in manifest["commands"]["batch_inference"]
 
