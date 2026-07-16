@@ -434,6 +434,14 @@ The review manifest is `configs/reproducibility_manifest.json`. It records
 source/data/model locations, selected thresholds, dependency files, expected
 commands, known limitations, and hardware assumptions.
 
+The recorded US-012 freeze uses source commit
+`3c2d3fa09235fc5dfc9869189bb7ab1468520aed` and Configuration A. It processed
+100/100 files without fallback and produced local `output.zip` SHA-256
+`d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526`.
+The clean rerun matched the full ZIP and canonical entity digests. This hash is
+not a tracked archive: regenerate it from the ignored organizer `input.zip`
+using the final-freeze commands above.
+
 ## Known Limitations
 
 - The batch CLI defaults to the deterministic rule baseline because the

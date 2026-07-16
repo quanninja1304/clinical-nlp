@@ -1,0 +1,335 @@
+{
+  "schema_version": "clinical-nlp-final-freeze-evidence-v1",
+  "story": "US-012",
+  "status": "completed",
+  "source": {
+    "branch": "lab/us-012-final-freeze",
+    "run_worktree_branch": "detached",
+    "commit": "3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+    "tree": "a4329854d5a1b6356c0355ba65e352e8aae4cee2",
+    "commit_subject": "Prepare US-012 deterministic freeze tooling",
+    "tracked_tree_clean_before_run": true,
+    "two_phase_freeze_reason": "The immutable tooling/source commit is recorded first; the later evidence commit cannot truthfully contain its own hash."
+  },
+  "freeze_event": {
+    "timestamp_utc": "2026-07-16T08:16:51.863682+00:00",
+    "submission_status": "local_freeze_artifact_created_not_uploaded",
+    "submission_channel": "none; no external submission or upload was performed",
+    "operator": "Codex on the lab PC"
+  },
+  "input": {
+    "path": "input.zip",
+    "sha256": "46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35",
+    "size_bytes": 85874,
+    "file_count": 100,
+    "layout": "input/1.txt..input/100.txt",
+    "uncompressed_bytes": 170948,
+    "encrypted_entries": 0,
+    "unsafe_entries": 0,
+    "staging": "validated members were extracted only into a temporary test/input directory for the production wrapper; a separate clean-worktree direct command used an untracked test/input directory"
+  },
+  "production_config": {
+    "path": "configs/tuning/selected_thresholds.json",
+    "sha256": "57ba49b4803a12913910f04447ab5d62d38c791ecec9a121559a356c7f139a80",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "config_id": "us016-production-a-rule-rule-alias-v1",
+    "selected_configuration": "A",
+    "extraction": "rule",
+    "assertions": "rule",
+    "candidates": "alias",
+    "active_reranker": "none",
+    "overrides": [],
+    "uses_external_api": false,
+    "network_required": false,
+    "normal_inference_credentials": [],
+    "model_weights_loaded": false
+  },
+  "tracked_artifacts": {
+    "reproducibility_manifest": {
+      "path": "configs/reproducibility_manifest.json",
+      "sha256": "ba203f82e0a94a5dc2db010c79def4c8e285fe1f74213356f6c25f425b1cd2a1"
+    },
+    "runtime_registry": {
+      "path": "configs/runtime_constraints.json",
+      "sha256": "813a83d39dcc67f452f2bb05728cd6d15cd16c32357956e7a367b600e41434c3"
+    },
+    "requirements": {
+      "path": "requirements.txt",
+      "sha256": "cc2016d30fd9aea98201d65a06d54c6ce38536c6c298f56f682ec16ac24f042e"
+    },
+    "environment": {
+      "path": "environment.yml",
+      "sha256": "52e4aeeafbdeb238979011f1803e406a39340b7e743b9fb295e54ac80232774f"
+    },
+    "training_manifest": {
+      "path": "data/training/manifest.json",
+      "sha256": "be750d78918d42189ec06c16a426791da7d12fdbfec000b97fe67cc8a2e48c7c"
+    },
+    "seed_data": {
+      "path": "data/training/splits/seed.jsonl",
+      "sha256": "8943c15e206d5d470f5a7a87486f0f40e0f83d6a09f944db4392adfa93a7ad44"
+    },
+    "dev_data": {
+      "path": "data/training/splits/dev.jsonl",
+      "sha256": "acdd17faad53da28f9c03fa7a56fe2d7aa345174f67af2eb246e20faf00d645d"
+    },
+    "silver_data": {
+      "path": "data/training/splits/silver.jsonl",
+      "sha256": "b5574fd83733493e2418cc0062cd66afc3bb692d9a18e07bf481abcd0e6182e8"
+    },
+    "icd10_terms": {
+      "path": "data/terminology/minimal/icd10_terms.tsv",
+      "sha256": "8b76da4670339636325bf0073a010242ab4f8ff9bb807bc8e7731f045c5bdf62"
+    },
+    "rxnorm_terms": {
+      "path": "data/terminology/minimal/rxnorm_terms.tsv",
+      "sha256": "5f021632175e370db461bd5a1f04f4389766b750925ae02f3c4b47e7160e0745"
+    },
+    "terminology_aliases": {
+      "path": "data/terminology/minimal/aliases.tsv",
+      "sha256": "b53d8563aaf30fd27b26cad5822d6f1f8bf6b14c87ee010f96e7b7443f3e8fce"
+    },
+    "us013_model_manifest": {
+      "path": "models/us013-neural-ner/manifest.json",
+      "sha256": "6b4c7497180cae4dd8a6d789e98ace4fb6ab7b2eef9323ccaeaa9a3b1f17fda6"
+    },
+    "us015_model_manifest": {
+      "path": "models/us015-multilingual-embedding/manifest.json",
+      "sha256": "0c73ed2f98409b5ebc9d6df3f4c517280798f7ecd63ca40c8efb6a8f7d6fdd8a"
+    },
+    "us017_model_manifest": {
+      "path": "models/us017-cross-encoder/manifest.json",
+      "sha256": "6562e80acb2762500dc8506b294963e4deaa8935439aa8cbd34ca4df7fe44a78"
+    },
+    "us014_model_manifest": {
+      "path": "models/us014-self-hosted-llm/manifest.json",
+      "sha256": "c6c23dc35f7a162b7b8e19bea94eff666c152d6c008765f87bb3374f7913972f"
+    }
+  },
+  "model_registry": {
+    "path": "configs/runtime_constraints.json",
+    "models_checked": 6,
+    "maximum_parameters": 9000000000,
+    "active_model": "rule-based-clinical-nlp-baseline",
+    "inactive_models_loaded": false,
+    "entries": [
+      {
+        "name": "rule-based-clinical-nlp-baseline",
+        "parameter_count": 0,
+        "active": true,
+        "identifier_type": "project_source_commit",
+        "identifier": "3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+        "uses_external_api": false
+      },
+      {
+        "name": "us013-multilingual-distilbert-ner",
+        "parameter_count": 134742539,
+        "active": false,
+        "identifier_type": "local_checkpoint_sha256",
+        "identifier": "2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d",
+        "uses_external_api": false
+      },
+      {
+        "name": "us015-paraphrase-multilingual-minilm-l12-v2",
+        "parameter_count": 117653760,
+        "active": false,
+        "identifier_type": "pinned_revision_and_weights_sha256",
+        "identifier": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42:eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+        "uses_external_api": false
+      },
+      {
+        "name": "us017-multilingual-minilm-cross-encoder",
+        "parameter_count": 117654145,
+        "active": false,
+        "identifier_type": "local_checkpoint_sha256",
+        "identifier": "d690ec668886a4eb74b253e9bf6b77177cd05c9cf51e18fcd5dab4f28fe1d03a",
+        "uses_external_api": false
+      },
+      {
+        "name": "us014-qwen3-4b-instruct-2507",
+        "parameter_count": 4022468096,
+        "active": false,
+        "identifier_type": "pinned_upstream_revision",
+        "identifier": "cdbee75f17c01a7cc42f958dc650907174af0554",
+        "uses_external_api": false
+      },
+      {
+        "name": "us014-qwen3-8b-quality-ceiling",
+        "parameter_count": 8190735360,
+        "active": false,
+        "identifier_type": "pinned_upstream_revision",
+        "identifier": "b968826d9c46dd6066d109eabc6255188de91218",
+        "uses_external_api": false
+      }
+    ]
+  },
+  "output": {
+    "path": "output.zip",
+    "sha256": "d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526",
+    "size_bytes": 20023,
+    "file_count": 100,
+    "entry_bytes_manifest_sha256": "686949572b39c138f39b39d80b8350725b6adf7646430d8b23def6cec767148a",
+    "canonical_entities_sha256": "1cfd1a80cf4ca4fbbd1787526fe210cbf2b8d823d4e2535a5abac902b0948030",
+    "entry_order": "numeric_1_to_100",
+    "succeeded": 100,
+    "failed": 0,
+    "crash_rate": 0.0,
+    "package_validated": true,
+    "raw_offsets_validated": true,
+    "deterministic_assertion_order_validated": true,
+    "deterministic_candidate_order_reproduced": true,
+    "error_log_records": 0,
+    "committed": false
+  },
+  "reproduction": {
+    "status": "passed",
+    "timestamp_utc": "2026-07-16T08:17:15.417415+00:00",
+    "source_commit": "3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+    "clean_tracked_worktree": true,
+    "comparisons": {
+      "output_zip_sha256_match": true,
+      "entry_bytes_manifest_match": true,
+      "canonical_entities_match": true,
+      "file_count_match": true,
+      "source_commit_match": true
+    },
+    "rerun_output_sha256": "d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526",
+    "rerun_canonical_entities_sha256": "1cfd1a80cf4ca4fbbd1787526fe210cbf2b8d823d4e2535a5abac902b0948030"
+  },
+  "runtime": {
+    "python": "3.12.3",
+    "platform": "Linux 6.1.0-41-amd64 x86_64 GNU/Linux",
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900; 24 logical CPUs",
+    "memory_total_gib": 15,
+    "gpu_present": "NVIDIA GeForce RTX 3090 Ti",
+    "gpu_driver": "590.44.01",
+    "gpu_total_vram_mib": 24564,
+    "gpu_used_for_final_run": false,
+    "peak_vram_bytes": 0,
+    "peak_vram_evidence": "Configuration A invoked no CUDA or model-weight path; the production device was CPU.",
+    "production_elapsed_seconds": 0.33752818100037985,
+    "production_elapsed_scope": "temporary input staging, batch CLI execution, and package validation; excludes source/input/config/runtime-guard preflight",
+    "offline_environment": {
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1"
+    },
+    "runtime_guard": {
+      "passed": true,
+      "models_checked": 6,
+      "stages_checked": 4,
+      "source_files_scanned": 53,
+      "issues": [],
+      "warnings": [],
+      "environment_credentials_present": [],
+      "hf_token_present": false
+    }
+  },
+  "data_governance": {
+    "input_used_for_labels": false,
+    "input_used_for_training": false,
+    "input_used_for_threshold_tuning": false,
+    "input_used_for_model_or_config_selection": false,
+    "input_used_only_for_inference_and_package_validation": true,
+    "public_test_labels_available_or_used": false,
+    "stress_used_for_tuning_or_selection": false,
+    "stress_role": "diagnostic_only",
+    "no_test_label_no_tuning_statement": "input.zip/test input was used only for inference and package validation, never labels, threshold tuning, prompt tuning, model selection, or configuration selection"
+  },
+  "known_limitations": [
+    "The internal dev fixture is small and synthetic and cannot estimate official-test quality.",
+    "The frozen private-like stress evaluation exposed rule-extraction brittleness: text_score=0.537548 and rule/rule/alias final_score=0.533887.",
+    "US-016 retained conservative Configuration A because it is the verified dev/Pareto winner; US-012 did not retune on input.zip or frozen stress data.",
+    "Terminology tables are minimal and may not cover organizer concepts outside the local fixture.",
+    "The local output.zip is a freeze artifact, not evidence that it was uploaded to an external submission channel."
+  ],
+  "commands": [
+    {
+      "command": "./.conda/bin/python -m pytest tests",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "334 passed in 4.75s before the immutable tooling commit and 334 passed in 4.73s on the final evidence tree"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "6 models, 4 stages, 53 source files, zero issues"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_reproducibility_package.py",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "static manifest, dependency pins, runtime/config alignment, rehearsal commands, temp batch, and package validation passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/run_production_submission.py --input-zip input.zip --output-dir output --zip-path output.zip --report-path runs/us012-production-run.json --expected-source-commit 3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "clean detached worktree; 100 succeeded, 0 failed, package validated, no model weights/API/network"
+    },
+    {
+      "command": "./.conda/bin/python scripts/run_batch_inference.py --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100 --production-config configs/tuning/selected_thresholds.json",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "explicit clean-worktree direct command; 100 succeeded, 0 failed, overrides empty"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_submission_package.py output.zip --input-dir test/input --expected-count 100",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "exact output/1.json through output/100.json, schema and raw-offset validation passed"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/reproduce_from_freeze.py --input-zip input.zip --reference-report runs/us012-production-run.json --report-path runs/us012-reproduction.json",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "clean rerun matched ZIP SHA-256, entry bytes, canonical entities, count, and source commit"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/check_us012.py --package output.zip --input-zip input.zip",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "tracked freeze evidence and ignored local package/input hashes validated"
+    },
+    {
+      "command": "./.conda/bin/python scripts/verify/run_production_submission.py --input-zip input.zip --output-dir output --zip-path output.zip --report-path /tmp/us012-output-restore.json --expected-source-commit 3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "restored 100 local output JSON files after the full test suite cleaned the ignored output directory; ZIP SHA-256 remained identical"
+    },
+    {
+      "command": "git diff --check",
+      "status": "passed",
+      "exit_code": 0,
+      "summary": "no whitespace errors in final US-012 changes"
+    }
+  ],
+  "artifact_policy": {
+    "tracked_evidence_only": true,
+    "output_zip_committed": false,
+    "output_directory_committed": false,
+    "test_input_committed": false,
+    "input_zip_committed": false,
+    "model_weights_or_checkpoints_committed": false,
+    "cache_or_generated_indexes_committed": false,
+    "conda_or_harness_runtime_committed": false
+  },
+  "harness": {
+    "intake_id": 8,
+    "story_status": "implemented",
+    "proof": {
+      "unit": 1,
+      "integration": 1,
+      "e2e": 1,
+      "platform": 1
+    },
+    "dependency": "US-016 -> US-012",
+    "referenced_backlog_ids": [
+      1,
+      2
+    ],
+    "story_verification": "passed",
+    "friction": "A regression test cleaned the default ignored output directory; the immutable production wrapper restored it and backlog #2 records the isolation fix."
+  }
+}

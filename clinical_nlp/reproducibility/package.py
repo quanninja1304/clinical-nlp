@@ -11,6 +11,11 @@ from clinical_nlp.runtime.production import (
     load_production_config,
     production_config_sha256,
 )
+from clinical_nlp.reproducibility.freeze import (
+    DEFAULT_EVIDENCE_PATH,
+    FreezeValidationError,
+    validate_freeze_evidence,
+)
 
 
 MAX_MODEL_PARAMETERS = 9_000_000_000
@@ -67,6 +72,7 @@ def validate_reproducibility_package(
     checks["requirements"] = _check_requirements(root / "requirements.txt", issues)
     checks["environment"] = _check_environment(root / "environment.yml", issues)
     checks["manifest"] = _check_manifest(root, issues)
+    checks["final_freeze"] = _check_final_freeze(root, issues)
     checks["rehearsal_commands"] = [" ".join(command) for command in REHEARSAL_COMMANDS]
 
     return {
@@ -74,6 +80,43 @@ def validate_reproducibility_package(
         "issues": issues,
         "checks": checks,
     }
+
+
+def _check_final_freeze(root: Path, issues: list[str]) -> dict[str, Any]:
+    """Validate US-012 evidence when the final freeze has been recorded."""
+
+    manifest_path = root / "configs" / "reproducibility_manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {"present": False}
+    freeze_metadata = manifest.get("final_freeze")
+    if freeze_metadata is None:
+        return {"present": False}
+    if not isinstance(freeze_metadata, dict):
+        issues.append("reproducibility manifest final_freeze must be an object")
+        return {"present": True, "passed": False}
+    evidence_path = freeze_metadata.get("evidence", str(DEFAULT_EVIDENCE_PATH))
+    try:
+        report = validate_freeze_evidence(evidence_path, project_root=root)
+    except (FreezeValidationError, OSError, ValueError) as exc:
+        issues.append(f"US-012 final freeze evidence failed validation: {exc}")
+        return {"present": True, "passed": False, "error": str(exc)}
+    expected = {
+        "source_commit": report["source_commit"],
+        "output_archive_sha256": report["output_sha256"],
+        "output_file_count": report["output_file_count"],
+    }
+    for field, observed in expected.items():
+        if freeze_metadata.get(field) != observed:
+            issues.append(
+                f"reproducibility final_freeze {field} does not match evidence"
+            )
+    aligned = not any(
+        freeze_metadata.get(field) != observed
+        for field, observed in expected.items()
+    )
+    return {**report, "present": True, "passed": aligned and report["passed"]}
 
 
 def _check_readme(text: str, issues: list[str]) -> dict[str, Any]:

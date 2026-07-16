@@ -144,13 +144,14 @@ inactive, self-hosted ablation provenance; they do not make those artifacts a
 production dependency.
 
 US-008 batch inference reads this canonical file instead of maintaining
-separate hardcoded architecture choices and thresholds. US-012's final-freeze
-implementation is not yet present, but it must consume the same loader/config
-rather than copy these values. The config explicitly records internal-dev
-tuning, forbids official-test use, and marks frozen stress evidence as
-diagnostic-only. Rule extraction's private-like stress `text_score=0.537548`
-is a recorded production risk and motivates independent, document-disjoint
-follow-up data rather than tuning on the frozen corpus.
+separate hardcoded architecture choices and thresholds. US-012 consumes the
+same loader/config without overrides and freezes a deterministic 100-file
+package from clean source commit `3c2d3fa09235fc5dfc9869189bb7ab1468520aed`.
+The config explicitly records internal-dev tuning, forbids official-test use,
+and marks frozen stress evidence as diagnostic-only. Rule extraction's
+private-like stress `text_score=0.537548` is a recorded production risk and
+motivates independent, document-disjoint follow-up data rather than tuning on
+the frozen corpus.
 
 ## Runtime Constraint Guard
 
@@ -209,3 +210,14 @@ If selected for top-15 review, the package should include:
 Before submission, run a clean setup rehearsal from the README. The rehearsal
 must not rely on hidden caches, undocumented manual steps, or private local file
 paths outside the package.
+
+## Final US-012 Freeze
+
+The lab-PC production run processed all 100 unlabeled organizer inputs with
+zero failures using rule extraction, rule assertions, alias candidates, and no
+active reranker. It loaded no model weights, used no GPU, network, credential,
+or external API, and produced a schema-valid local `output.zip` with SHA-256
+`d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526`.
+A second run from the same clean commit reproduced that archive byte-for-byte.
+The archive and extracted inputs remain ignored local artifacts; the tracked
+US-012 evidence stores only hashes, counts, commands, and validation facts.

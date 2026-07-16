@@ -1,6 +1,6 @@
 # US-012 Final Submission Freeze And Production Run
 
-Status: in progress
+Status: implemented and verified
 
 ## Product Contract
 
@@ -84,10 +84,21 @@ originally frozen version remains the one on record for review.
 
 ## Evidence
 
-Record the production run log, validator pass output, runtime guard pass
-output, the frozen version manifest (commit hash, data reference, model
-checksums), and the reproduction-check result comparing a clean re-run against
-the originally frozen `output.zip`.
+Machine-readable evidence is recorded in
+`docs/stories/epics/E01-clinical-nlp-core/US-012-final-submission-freeze-evidence.json`.
+The production source is clean commit
+`3c2d3fa09235fc5dfc9869189bb7ab1468520aed`; it produced 100 outputs with
+zero failures. The package validator, runtime guard, full tests, and
+reproducibility rehearsal passed. The ignored `output.zip` SHA-256 is
+`d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526`,
+and the clean rerun reproduced it byte-for-byte.
+
+The selected runtime was Configuration A: rule extraction, rule assertions,
+alias candidates, no reranker, no model weights, and no network/API. The
+organizer archive was used only for inference and package validation. It was
+not labeled, scored, tuned, or used for model/config selection. The frozen
+US-018 stress result remains diagnostic-only; its rule-extraction brittleness
+is retained as a known risk rather than tuned away.
 
 The tooling commit and the final evidence commit are deliberately separate.
 The production run is executed from a clean worktree at the immutable tooling

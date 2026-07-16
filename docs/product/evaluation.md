@@ -289,6 +289,17 @@ forbidden for that training or tuning.
 - Any threshold tuning is performed only on the internal dev set, never on the
   unlabeled official test files.
 
+## Recorded US-012 Final Freeze
+
+The final Configuration A run processed the exact numbered 100-file organizer
+archive with 100 successes, zero fallbacks, crash rate `0.0`, and strict
+package/offset validation. The local archive SHA-256 is
+`d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526`;
+a clean rerun from the immutable source commit reproduced the ZIP bytes and the
+canonical per-file entity digest exactly. This is operational/package evidence
+only: the organizer inputs have no labels and were not scored, annotated,
+tuned, or used to select Configuration A.
+
 ## Manual Review
 
 Manual spot checks are valid evidence when labels are missing, but they must

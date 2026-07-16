@@ -30,8 +30,9 @@ Neural extraction, gated/pure local LLM assertions, embedding/combined
 retrieval, cross-encoder reranking, and fixed-pool LLM reranking remain
 explicit lab arms and fallbacks where their contracts say so; their presence
 must not change the production path or let fallback quality be attributed to
-an ablation. US-012 is not yet implemented, but its freeze must read this same
-canonical config instead of copying values into another production file.
+an ablation. The completed US-012 freeze reads this same canonical config
+through the strict loader; it does not copy component choices into another
+production file.
 
 ## Entity Object Schema
 
@@ -180,3 +181,9 @@ output.zip
 The batch runner must create exactly one JSON file for each input file and must
 not crash the full batch because of an empty, unusually long, or entity-free
 note.
+
+The US-012 production gate additionally requires the exact numbered set
+`1..100`, zero per-file fallbacks, and a byte-reproducible archive. ZIP entry
+timestamps, permissions, compression settings, and numeric order are fixed so
+a clean rerun can compare the complete archive SHA-256 rather than only an
+unordered entity set.

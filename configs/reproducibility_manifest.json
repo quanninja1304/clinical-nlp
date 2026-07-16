@@ -336,6 +336,19 @@
     "extraction_thresholds_active_in_selected_configuration": false,
     "selection_evidence": "docs/stories/epics/E01-clinical-nlp-core/US-016-threshold-pareto-evidence.json"
   },
+  "final_freeze": {
+    "story": "US-012",
+    "status": "completed",
+    "source_commit": "3c2d3fa09235fc5dfc9869189bb7ab1468520aed",
+    "source_tree": "a4329854d5a1b6356c0355ba65e352e8aae4cee2",
+    "evidence": "docs/stories/epics/E01-clinical-nlp-core/US-012-final-submission-freeze-evidence.json",
+    "production_config": "configs/tuning/selected_thresholds.json",
+    "input_archive_sha256": "46fe4a578b2c4478faa7c570b218218f539c0bbf1ea409168ae67a14ad86ca35",
+    "output_archive_sha256": "d857e4dccfd0196a8e5f19805f17633d5eea6ee076235a2a7d4409d201a34526",
+    "output_file_count": 100,
+    "submission_status": "local_freeze_artifact_created_not_uploaded",
+    "runtime_artifacts_committed": false
+  },
   "stress_evaluation": {
     "story": "US-018",
     "evidence": "docs/stories/epics/E01-clinical-nlp-core/US-018-private-like-stress-evaluation-evidence.json",
