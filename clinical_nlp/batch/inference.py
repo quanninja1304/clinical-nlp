@@ -487,6 +487,7 @@ def run_batch_inference(
             zip_file,
             input_dir=input_root,
             allow_unreadable_input_texts=True,
+            expected_count=expected_count,
         )
         package_validated = True
 
@@ -597,10 +598,38 @@ def _write_json(path: Path, payload: Sequence[dict[str, Any]]) -> None:
 
 
 def _write_zip(output_root: Path, zip_path: Path) -> None:
+    """Write a byte-reproducible submission archive.
+
+    ``ZipFile.write`` copies filesystem mtimes and mode bits into the archive,
+    so two otherwise identical production runs would have different SHA-256
+    digests.  Freeze the metadata and write the already deterministic UTF-8
+    JSON bytes directly instead.
+    """
+
     zip_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for json_path in sorted(output_root.glob("*.json"), key=lambda path: _name_sort_key(path.name)):
-            archive.write(json_path, f"output/{json_path.name}")
+    with zipfile.ZipFile(
+        zip_path,
+        "w",
+        compression=zipfile.ZIP_DEFLATED,
+        compresslevel=9,
+    ) as archive:
+        for json_path in sorted(
+            output_root.glob("*.json"),
+            key=lambda path: _name_sort_key(path.name),
+        ):
+            info = zipfile.ZipInfo(
+                f"output/{json_path.name}",
+                date_time=(1980, 1, 1, 0, 0, 0),
+            )
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = (0o100644 & 0xFFFF) << 16
+            archive.writestr(
+                info,
+                json_path.read_bytes(),
+                compress_type=zipfile.ZIP_DEFLATED,
+                compresslevel=9,
+            )
 
 
 def _append_error_log(log_path: Path | None, input_path: Path, error: str) -> None:

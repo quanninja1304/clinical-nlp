@@ -1,6 +1,6 @@
 # US-012 Final Submission Freeze And Production Run
 
-Status: planned
+Status: in progress
 
 ## Product Contract
 
@@ -77,8 +77,10 @@ originally frozen version remains the one on record for review.
 |---|---|
 | Integration | `python scripts/verify/check_submission_package.py` |
 | Integration | `python scripts/verify/check_runtime_constraints.py` |
-| E2E | `python scripts/verify/run_production_submission.py --freeze` |
-| E2E | `python scripts/verify/reproduce_from_freeze.py --compare-to output.zip` |
+| Unit | `python -m pytest tests/test_submission_freeze.py` |
+| E2E | `python scripts/verify/run_production_submission.py --input-zip input.zip --output-dir output --zip-path output.zip --report-path runs/us012-production-run.json` |
+| E2E | `python scripts/verify/reproduce_from_freeze.py --input-zip input.zip --reference-report runs/us012-production-run.json --report-path runs/us012-reproduction.json` |
+| Story wrapper | `python scripts/verify/check_us012.py --evidence-only` |
 
 ## Evidence
 
@@ -86,3 +88,8 @@ Record the production run log, validator pass output, runtime guard pass
 output, the frozen version manifest (commit hash, data reference, model
 checksums), and the reproduction-check result comparing a clean re-run against
 the originally frozen `output.zip`.
+
+The tooling commit and the final evidence commit are deliberately separate.
+The production run is executed from a clean worktree at the immutable tooling
+commit; the later evidence file records that commit. This avoids the impossible
+self-reference of asking a commit to contain its own hash.

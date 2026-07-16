@@ -94,6 +94,7 @@ def validate_submission_package(
     *,
     input_dir: str | Path | None = None,
     allow_unreadable_input_texts: bool = False,
+    expected_count: int | None = None,
 ) -> None:
     """Validate ``output.zip`` structure and each contained JSON file.
 
@@ -103,6 +104,13 @@ def validate_submission_package(
     set ``allow_unreadable_input_texts`` after it has already written a logged
     fallback output for a malformed source file.
     """
+
+    if expected_count is not None and (
+        isinstance(expected_count, bool)
+        or not isinstance(expected_count, int)
+        or expected_count < 1
+    ):
+        raise ValueError("expected_count must be a positive integer")
 
     path = Path(zip_path)
     issues: list[ValidationIssue] = []
@@ -127,6 +135,23 @@ def validate_submission_package(
                     expected_names=set(input_text_by_json),
                     issues=issues,
                 )
+            if expected_count is not None:
+                official_names = {
+                    f"output/{index}.json"
+                    for index in range(1, expected_count + 1)
+                }
+                _validate_expected_json_names(
+                    archive,
+                    expected_names=official_names,
+                    issues=issues,
+                )
+                if input_text_by_json is not None:
+                    _validate_name_sets(
+                        set(input_text_by_json),
+                        expected_names=official_names,
+                        location="input directory",
+                        issues=issues,
+                    )
 
             for name in _json_file_names(archive):
                 payload = _read_json_from_archive(archive, name, issues)
@@ -368,6 +393,19 @@ def _validate_expected_json_names(
         issues.append(ValidationIssue(name, "missing JSON output for input file"))
     for name in sorted(actual_names - expected_names):
         issues.append(ValidationIssue(name, "extra JSON output without input file"))
+
+
+def _validate_name_sets(
+    actual_names: set[str],
+    *,
+    expected_names: set[str],
+    location: str,
+    issues: list[ValidationIssue],
+) -> None:
+    for name in sorted(expected_names - actual_names):
+        issues.append(ValidationIssue(name, f"missing source file in {location}"))
+    for name in sorted(actual_names - expected_names):
+        issues.append(ValidationIssue(name, f"extra source file in {location}"))
 
 
 def _load_input_texts(

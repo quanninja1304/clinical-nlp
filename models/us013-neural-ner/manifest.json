@@ -6,6 +6,8 @@
   "local_path": "models/us013-neural-ner",
   "parameter_count": 134742539,
   "parameter_count_status": "measured_from_us013_checkpoint",
+  "checkpoint_path": "models/us013-neural-ner/checkpoint-final/model.safetensors",
+  "checkpoint_sha256": "2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d",
   "uses_external_api": false,
   "normal_inference_network_required": false,
   "weights_required": true,

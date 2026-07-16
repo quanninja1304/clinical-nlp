@@ -10,6 +10,8 @@
   "local_path": "models/us017-cross-encoder/checkpoint-final",
   "parameter_count": 117654145,
   "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+  "checkpoint_path": "models/us017-cross-encoder/checkpoint-final/model.safetensors",
+  "checkpoint_sha256": "d690ec668886a4eb74b253e9bf6b77177cd05c9cf51e18fcd5dab4f28fe1d03a",
   "uses_external_api": false,
   "normal_inference_network_required": false,
   "weights_committed": false,

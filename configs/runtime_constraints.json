@@ -20,6 +20,7 @@
       "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
       "local_path": "models/us013-neural-ner",
       "parameter_count": 134742539,
+      "checkpoint_sha256": "2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d",
       "uses_external_api": false
     },
     {
@@ -47,6 +48,7 @@
       "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
       "license": "Apache-2.0",
       "base_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "checkpoint_sha256": "d690ec668886a4eb74b253e9bf6b77177cd05c9cf51e18fcd5dab4f28fe1d03a",
       "uses_external_api": false
     },
     {

@@ -413,6 +413,21 @@ That rehearsal checks the package manifest, dependency pins, runtime guard,
 schema/package validator dry run, score simulator fixture, and a temp-directory
 batch inference package.
 
+For the final US-012 freeze, run from a clean committed worktree. The wrapper
+validates the exact `input/1.txt` through `input/100.txt` archive, forces the
+canonical Configuration A with no overrides, blocks on the runtime guard,
+fails on any per-file fallback, and writes deterministic ZIP metadata:
+
+```powershell
+python scripts/verify/run_production_submission.py --input-zip input.zip --output-dir output --zip-path output.zip --report-path runs/us012-production-run.json
+python scripts/verify/reproduce_from_freeze.py --input-zip input.zip --reference-report runs/us012-production-run.json --report-path runs/us012-reproduction.json
+python scripts/verify/check_us012.py --package output.zip --input-zip input.zip
+```
+
+The first two commands must report identical archive and canonical-entity
+SHA-256 values. `input.zip`, staged inputs, run reports, `output/`, and
+`output.zip` remain local artifacts and must not be committed.
+
 ## Package Manifest
 
 The review manifest is `configs/reproducibility_manifest.json`. It records

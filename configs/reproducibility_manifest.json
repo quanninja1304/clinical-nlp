@@ -77,6 +77,7 @@
         "metadata_path": "models/us013-neural-ner/manifest.json",
         "parameter_count": 134742539,
         "parameter_count_status": "measured_from_us013_checkpoint",
+        "checkpoint_sha256": "2ec755b5d07a63201d1a6f9dec032dd0d7f1cd88a5dc3fe4a60adebd19a4aa2d",
         "uses_external_api": false,
         "weights_required": true,
         "weights_committed": false,
@@ -120,6 +121,7 @@
         "checkpoint_path": "models/us017-cross-encoder/checkpoint-final",
         "parameter_count": 117654145,
         "parameter_count_status": "measured_from_offline_local_sequence_classification_model",
+        "checkpoint_sha256": "d690ec668886a4eb74b253e9bf6b77177cd05c9cf51e18fcd5dab4f28fe1d03a",
         "uses_external_api": false,
         "weights_required": true,
         "weights_committed": false,
@@ -444,6 +446,10 @@
     "error_analysis": "python scripts/verify/error_analysis_report.py --pipeline final",
     "batch_inference": "python scripts/run_batch_inference.py --production-config configs/tuning/selected_thresholds.json --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
     "package_validation": "python scripts/verify/check_submission_package.py output.zip --input-dir test/input",
+    "run_production_submission": "python scripts/verify/run_production_submission.py --input-zip input.zip --output-dir output --zip-path output.zip --report-path runs/us012-production-run.json",
+    "reproduce_from_freeze": "python scripts/verify/reproduce_from_freeze.py --input-zip input.zip --reference-report runs/us012-production-run.json --report-path runs/us012-reproduction.json",
+    "check_us012_evidence": "python scripts/verify/check_us012.py --evidence-only",
+    "check_us012_package": "python scripts/verify/check_us012.py --package output.zip --input-zip input.zip",
     "rehearsal": "python scripts/verify/check_reproducibility_package.py"
   },
   "known_limitations": [

@@ -35,6 +35,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional directory containing source .txt files for offset checks.",
     )
     parser.add_argument(
+        "--expected-count",
+        type=int,
+        help="Require exactly output/1.json through output/N.json.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Validate a generated smoke package instead of reading output.zip.",
@@ -46,7 +51,11 @@ def main(argv: list[str] | None = None) -> int:
             _run_dry_run()
             print("Submission package dry-run validation passed.")
         else:
-            validate_submission_package(args.zip_path, input_dir=args.input_dir)
+            validate_submission_package(
+                args.zip_path,
+                input_dir=args.input_dir,
+                expected_count=args.expected_count,
+            )
             print(f"Submission package validation passed: {args.zip_path}")
     except ValidationError as exc:
         print("Submission package validation failed:", file=sys.stderr)

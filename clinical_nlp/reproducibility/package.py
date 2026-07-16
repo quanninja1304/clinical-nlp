@@ -287,6 +287,10 @@ def _check_manifest(root: Path, issues: list[str]) -> dict[str, Any]:
         "check_tuning_leakage",
         "check_stress_leakage",
         "error_analysis",
+        "run_production_submission",
+        "reproduce_from_freeze",
+        "check_us012_evidence",
+        "check_us012_package",
     }
     commands = manifest.get("commands", {})
     missing_commands = sorted(
