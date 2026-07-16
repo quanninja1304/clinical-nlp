@@ -6,6 +6,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from clinical_nlp.runtime.production import (
+    ProductionConfigError,
+    load_production_config,
+    production_config_sha256,
+)
+
 
 MAX_MODEL_PARAMETERS = 9_000_000_000
 REQUIRED_MODEL_ROLES = {"fallback_ablation_baseline", "neural_ner"}
@@ -31,6 +37,13 @@ REQUIRED_README_PHRASES = (
 
 REHEARSAL_COMMANDS = (
     ("python", "scripts/verify/check_runtime_constraints.py"),
+    (
+        "python",
+        "scripts/verify/check_test_set_leakage.py",
+        "--scope",
+        "tuning",
+    ),
+    ("python", "scripts/verify/compare_pareto_configurations.py"),
     ("python", "scripts/verify/check_submission_package.py", "--dry-run"),
     (
         "python",
@@ -38,7 +51,7 @@ REHEARSAL_COMMANDS = (
         "--fixture",
         "tests/fixtures/scoring",
     ),
-    ("python", "scripts/verify/error_analysis_report.py"),
+    ("python", "scripts/verify/error_analysis_report.py", "--pipeline", "final"),
 )
 
 
@@ -126,6 +139,12 @@ def _check_manifest(root: Path, issues: list[str]) -> dict[str, Any]:
         if not (root / str(relative_path)).exists():
             issues.append(f"reproducibility manifest path does not exist: {label}={relative_path}")
             missing_paths.append(label)
+
+    production_check = _check_production_config_alignment(
+        root,
+        manifest,
+        issues,
+    )
 
     entries = model_config.get("entries")
     if not isinstance(entries, list) or not entries:
@@ -264,6 +283,10 @@ def _check_manifest(root: Path, issues: list[str]) -> dict[str, Any]:
         "eval_hybrid_ner",
         "benchmark_ner_ablation",
         "runtime_guard",
+        "compare_pareto_configurations",
+        "check_tuning_leakage",
+        "check_stress_leakage",
+        "error_analysis",
     }
     commands = manifest.get("commands", {})
     missing_commands = sorted(
@@ -283,6 +306,96 @@ def _check_manifest(root: Path, issues: list[str]) -> dict[str, Any]:
         "model_roles": sorted(roles),
         "weights_required": weights_required,
         "missing_commands": missing_commands,
+        "production_config": production_check,
+    }
+
+
+def _check_production_config_alignment(
+    root: Path,
+    manifest: dict[str, Any],
+    issues: list[str],
+) -> dict[str, Any]:
+    selected_path = manifest.get("thresholds", {}).get("selected")
+    registry_path = manifest.get("model", {}).get("registry")
+    if not isinstance(selected_path, str) or not selected_path:
+        return {}
+    if not isinstance(registry_path, str) or not registry_path:
+        return {}
+
+    try:
+        production = load_production_config(root / selected_path)
+        config_sha256 = production_config_sha256(root / selected_path)
+    except (OSError, ProductionConfigError, ValueError) as exc:
+        issues.append(f"cannot load selected production config: {exc}")
+        return {"path": selected_path, "loaded": False}
+
+    try:
+        registry = json.loads((root / registry_path).read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        issues.append(f"cannot read runtime registry for production alignment: {exc}")
+        return {"path": selected_path, "loaded": True, "sha256": config_sha256}
+
+    metadata = registry.get("production_config", {})
+    if not isinstance(metadata, dict):
+        issues.append("runtime registry production_config must be an object")
+        metadata = {}
+    expected_metadata = {
+        "path": selected_path,
+        "schema_version": production.schema_version,
+        "config_version": production.config_version,
+        "selected_configuration": production.selected_configuration,
+    }
+    for field, expected in expected_metadata.items():
+        if metadata.get(field) != expected:
+            issues.append(
+                f"runtime/reproducibility production config drift: {field} "
+                f"expected {expected!r}, observed {metadata.get(field)!r}"
+            )
+
+    active_modes = {
+        str(stage.get("name")): stage.get("active_mode")
+        for stage in registry.get("pipeline_stages", [])
+        if isinstance(stage, dict)
+    }
+    expected_modes = {
+        "entity_extraction": production.extraction.method,
+        "assertion_prediction": production.assertion.method,
+        "candidate_linking": production.candidate.method,
+    }
+    for stage, expected in expected_modes.items():
+        if active_modes.get(stage) != expected:
+            issues.append(
+                f"runtime stage {stage} does not match selected production config: "
+                f"{active_modes.get(stage)!r} != {expected!r}"
+            )
+
+    model = manifest.get("model", {})
+    if model.get("active_extraction_mode") != production.extraction.method:
+        issues.append("reproducibility active extraction mode drifts from production config")
+    assertions = model.get("assertion_prediction", {})
+    if not isinstance(assertions, dict) or assertions.get("active_mode") != production.assertion.method:
+        issues.append("reproducibility active assertion mode drifts from production config")
+    candidates = model.get("candidate_linking", {})
+    if not isinstance(candidates, dict) or candidates.get("active_mode") != production.candidate.method:
+        issues.append("reproducibility active candidate mode drifts from production config")
+
+    commands = manifest.get("commands", {})
+    batch_command = commands.get("batch_inference") if isinstance(commands, dict) else None
+    expected_flag = f"--production-config {selected_path}"
+    if not isinstance(batch_command, str) or expected_flag not in batch_command:
+        issues.append(
+            "reproducibility batch_inference command must use the selected production config"
+        )
+
+    return {
+        "path": selected_path,
+        "loaded": True,
+        "schema_version": production.schema_version,
+        "config_version": production.config_version,
+        "selected_configuration": production.selected_configuration,
+        "sha256": config_sha256,
+        "runtime_registry_path": metadata.get("path"),
+        "active_modes": expected_modes,
     }
 
 

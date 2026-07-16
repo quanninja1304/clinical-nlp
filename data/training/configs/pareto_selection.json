@@ -1,0 +1,27 @@
+{
+  "name": "us016_pareto_configuration_selection",
+  "purpose": "threshold_tuning",
+  "uses_labels": true,
+  "input_paths": [
+    "data/training/splits/dev.jsonl"
+  ],
+  "official_test_usage": "forbidden",
+  "public_input_zip_usage": "forbidden",
+  "stress_evaluation_usage": "diagnostic_only_after_selection; never training, threshold tuning, prompt selection, configuration selection, or tie breaking",
+  "selected_production_config": "configs/tuning/selected_thresholds.json",
+  "selection_policy": [
+    "discard configurations that fail strict output validity or local-only runtime constraints",
+    "maximize official final_score on internal dev",
+    "on a quality tie minimize neural model invocations, latency, peak VRAM, and operational dependencies",
+    "retain the established threshold when all measured quality and cost terms tie"
+  ],
+  "evidence_inputs": [
+    "docs/stories/epics/E01-clinical-nlp-core/US-013-neural-ner-evidence.json",
+    "docs/stories/epics/E01-clinical-nlp-core/US-014-self-hosted-llm-adapter-evidence.json",
+    "docs/stories/epics/E01-clinical-nlp-core/US-015-embedding-candidate-retrieval-evidence.json",
+    "docs/stories/epics/E01-clinical-nlp-core/US-017-cross-encoder-reranker-evidence.json"
+  ],
+  "diagnostic_only_evidence": [
+    "docs/stories/epics/E01-clinical-nlp-core/US-018-private-like-stress-evaluation-evidence.json"
+  ]
+}

@@ -1,4 +1,10 @@
 {
+  "production_config": {
+    "path": "configs/tuning/selected_thresholds.json",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "selected_configuration": "A"
+  },
   "models": [
     {
       "name": "rule-based-clinical-nlp-baseline",
@@ -156,6 +162,8 @@
     "clinical_nlp/extraction",
     "clinical_nlp/linking",
     "clinical_nlp/llm",
+    "clinical_nlp/runtime/production.py",
+    "clinical_nlp/tuning",
     "clinical_nlp/training/reranker.py",
     "clinical_nlp/terminology",
     "clinical_nlp/validation",
@@ -165,6 +173,8 @@
     "scripts/verify/calibrate_cross_encoder_thresholds.py",
     "scripts/verify/check_us014.py",
     "scripts/verify/check_us017.py",
+    "scripts/verify/compare_pareto_configurations.py",
+    "scripts/verify/error_analysis_report.py",
     "scripts/verify/build_stress_eval.py",
     "scripts/verify/check_stress_eval.py",
     "scripts/verify/eval_assertions.py",

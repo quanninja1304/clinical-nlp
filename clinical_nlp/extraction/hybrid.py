@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Callable, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 from clinical_nlp.extraction.neural import (
     DEFAULT_NEURAL_MODEL_PATH,
@@ -142,6 +142,7 @@ def build_hybrid_extractor(
     stride: int = 128,
     batch_size: int = 8,
     confidence_threshold: float = 0.0,
+    confidence_thresholds: Mapping[str, float] | None = None,
     fallback_on_neural_error: bool = True,
 ) -> HybridEntityExtractor:
     """Build the local rule/neural hybrid with an observable rule fallback."""
@@ -153,6 +154,7 @@ def build_hybrid_extractor(
         stride=stride,
         batch_size=batch_size,
         confidence_threshold=confidence_threshold,
+        confidence_thresholds=confidence_thresholds,
     )
     rule: RuleBasedEntityExtractor = build_default_extractor(
         training_root=training_root,

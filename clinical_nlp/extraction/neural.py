@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from contextlib import nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ContextManager, Mapping, Sequence
 
@@ -48,6 +48,7 @@ class NeuralNERConfig:
     stride: int = 128
     batch_size: int = 8
     confidence_threshold: float = 0.0
+    confidence_thresholds: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.max_length < 3:
@@ -58,6 +59,26 @@ class NeuralNERConfig:
             raise ValueError("batch_size must be positive")
         if not 0.0 <= self.confidence_threshold <= 1.0:
             raise ValueError("confidence_threshold must be in [0, 1]")
+        normalized_thresholds: dict[str, float] = {}
+        for entity_type, raw_threshold in self.confidence_thresholds.items():
+            if entity_type not in OFFICIAL_ENTITY_TYPES:
+                raise ValueError(
+                    "confidence_thresholds contains unsupported entity type: "
+                    f"{entity_type}"
+                )
+            if isinstance(raw_threshold, bool) or not isinstance(
+                raw_threshold, (int, float)
+            ):
+                raise ValueError(
+                    f"confidence_thresholds[{entity_type!r}] must be numeric"
+                )
+            threshold = float(raw_threshold)
+            if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
+                raise ValueError(
+                    f"confidence_thresholds[{entity_type!r}] must be in [0, 1]"
+                )
+            normalized_thresholds[entity_type] = threshold
+        object.__setattr__(self, "confidence_thresholds", normalized_thresholds)
 
 
 @dataclass(frozen=True)
@@ -362,10 +383,28 @@ class NeuralEntityExtractor:
                         offsets,
                         label_ids,
                         scores=probabilities,
-                        confidence_threshold=self.config.confidence_threshold,
+                        # Per-type thresholds are applied to individual window
+                        # spans below, before overlap consolidation.  Keeping
+                        # decoding lossless here prevents an unrelated global
+                        # threshold from masking a calibrated type override.
+                        confidence_threshold=(
+                            0.0
+                            if self.config.confidence_thresholds
+                            else self.config.confidence_threshold
+                        ),
                     )
                 )
 
+        if self.config.confidence_thresholds:
+            all_spans = [
+                span
+                for span in all_spans
+                if span.confidence
+                >= self.config.confidence_thresholds.get(
+                    span.entity_type,
+                    self.config.confidence_threshold,
+                )
+            ]
         merged = merge_sliding_window_spans(all_spans)
         return decoded_spans_to_entities(text, merged)
 
@@ -424,6 +463,7 @@ def build_neural_extractor(
     stride: int = 128,
     batch_size: int = 8,
     confidence_threshold: float = 0.0,
+    confidence_thresholds: Mapping[str, float] | None = None,
 ) -> NeuralEntityExtractor:
     """Build a strict, lazily loaded extractor from a self-hosted checkpoint."""
 
@@ -435,6 +475,7 @@ def build_neural_extractor(
             stride=stride,
             batch_size=batch_size,
             confidence_threshold=confidence_threshold,
+            confidence_thresholds=confidence_thresholds or {},
         )
     )
 

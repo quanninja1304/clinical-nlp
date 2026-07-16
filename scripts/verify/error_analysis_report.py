@@ -24,12 +24,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Local terminology root.",
     )
     parser.add_argument("--split", default="dev", help="Internal split to tune on.")
+    parser.add_argument(
+        "--pipeline",
+        choices=("baseline", "final"),
+        default="baseline",
+        help="Execute the historical baseline report or the selected US-016 config.",
+    )
     args = parser.parse_args(argv)
 
     report = build_error_analysis_report(
         root=args.root,
         terminology_root=args.terminology_root,
         split=args.split,
+        pipeline=args.pipeline,
     )
     print(json.dumps(report, ensure_ascii=True, indent=2, sort_keys=True))
     if not report.get("passed"):

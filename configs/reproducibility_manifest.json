@@ -25,6 +25,7 @@
     "cross_encoder_training_config": "data/training/configs/cross_encoder_training.json",
     "llm_adapter_evaluation_config": "data/training/configs/llm_adapter_evaluation.json",
     "stress_evaluation_config": "data/training/configs/stress_evaluation.json",
+    "pareto_selection_config": "data/training/configs/pareto_selection.json",
     "stress_evaluation_root": "data/stress/private_like",
     "stress_evaluation_manifest": "data/stress/private_like/manifest.json",
     "stress_evaluation_distribution": "data/stress/private_like/distribution.json",
@@ -322,8 +323,16 @@
   },
   "thresholds": {
     "selected": "configs/tuning/selected_thresholds.json",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "selected_configuration": "A",
     "tuned_on": "data/training/splits/dev.jsonl",
-    "official_test_usage": "forbidden"
+    "official_test_usage": "forbidden",
+    "stress_evaluation_usage": "diagnostic_only_not_tuning_or_selection",
+    "assertion_llm_confidence_threshold": 0.8,
+    "assertion_threshold_active_in_selected_configuration": false,
+    "extraction_thresholds_active_in_selected_configuration": false,
+    "selection_evidence": "docs/stories/epics/E01-clinical-nlp-core/US-016-threshold-pareto-evidence.json"
   },
   "stress_evaluation": {
     "story": "US-018",
@@ -426,12 +435,14 @@
     "build_stress_evaluation": "./.conda/bin/python scripts/verify/build_stress_eval.py",
     "check_stress_evaluation": "./.conda/bin/python scripts/verify/check_stress_eval.py",
     "check_stress_leakage": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval",
+    "check_tuning_leakage": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope tuning",
     "eval_stress_pipeline": "./.conda/bin/python scripts/verify/eval_stress_pipeline.py --all",
+    "compare_pareto_configurations": "./.conda/bin/python scripts/verify/compare_pareto_configurations.py",
     "runtime_guard": "python scripts/verify/check_runtime_constraints.py",
     "schema_validator_dry_run": "python scripts/verify/check_submission_package.py --dry-run",
     "score_fixture": "python scripts/verify/run_official_score_simulator.py --fixture tests/fixtures/scoring",
-    "error_analysis": "python scripts/verify/error_analysis_report.py",
-    "batch_inference": "python scripts/run_batch_inference.py --model rule --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
+    "error_analysis": "python scripts/verify/error_analysis_report.py --pipeline final",
+    "batch_inference": "python scripts/run_batch_inference.py --production-config configs/tuning/selected_thresholds.json --input-dir test/input --output-dir output --zip-path output.zip --expected-count 100",
     "package_validation": "python scripts/verify/check_submission_package.py output.zip --input-dir test/input",
     "rehearsal": "python scripts/verify/check_reproducibility_package.py"
   },
@@ -445,7 +456,8 @@
     "Minimal synthetic internal seed/dev data.",
     "Local terminology fixture coverage is intentionally small.",
     "No external APIs or normal-inference network calls.",
-    "The frozen US-018 corpus has ten synthetic notes and is diagnostic only; it exposed extraction brittleness and invalid LLM responses but is forbidden for training, prompt/threshold tuning, or model selection."
+    "The frozen US-018 corpus has ten synthetic notes and is diagnostic only; it exposed extraction brittleness and invalid LLM responses but is forbidden for training, prompt/threshold tuning, or model selection.",
+    "US-016 selects versioned Configuration A (rule/rule/alias). Gated and broad LLM paths remain lab-only because they add latency, VRAM, local-weight, and strict-output risk without improving the internal-dev final score."
   ],
   "hardware_assumptions": {
     "training": "RTX 3090-class GPU with 24GB VRAM",

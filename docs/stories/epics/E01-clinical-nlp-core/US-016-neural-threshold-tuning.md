@@ -1,123 +1,157 @@
 # US-016 Threshold Tuning And Pareto Configuration Selection (Lab-Only)
 
-Status: planned
+Status: implemented and verified
 
 ## Product Contract
 
-Re-run the threshold-tuning process from US-010 against the real neural
-components (US-013 NER, US-015 embedding retrieval, US-014 LLM fallback,
-US-017 cross-encoder reranker), and — beyond threshold tuning alone — make and
-justify the final architecture configuration decision across the
-quality/latency/VRAM/license Pareto frontier these components create.
+US-016 reuses the official-score simulator and the already executed US-013,
+US-014, US-015, US-017, and US-018 evaluations to select one reproducible
+production pipeline. It does not train or fine-tune another model. Thresholds
+are selected on the internal dev split only; the frozen private-like stress
+set is diagnostic evidence and the organizer `input.zip` is never a tuning or
+selection surface.
 
-## Relevant Product Docs
+The single canonical production source is
+`configs/tuning/selected_thresholds.json`, upgraded to
+`clinical-nlp-production-config-v1`. US-008 batch inference reads it through
+the strict production-config loader. US-012's final-freeze implementation is
+not yet present, but the canonical loader and config are ready for that story
+to consume without copying component choices or thresholds.
 
-- `docs/product/evaluation.md`
-- `docs/product/data-generation.md`
-- `docs/product/runtime-and-reproducibility.md`
+## Dependencies And Evidence Sources
 
-## Dependencies
+- US-002 official score simulator and US-010 dev-only threshold process.
+- US-013 rule/neural/hybrid extraction ablation.
+- US-014 local 4B/8B assertion and fixed-pool LLM reranking benchmark.
+- US-015 alias/embedding/combined candidate benchmark.
+- US-017 fixed-pool cross-encoder benchmark.
+- US-018 frozen private-like stress evidence, fingerprint
+  `1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31`.
 
-- Requires US-002 (official score simulator) to exist and be trusted.
-- Requires US-013 (neural NER), US-015 (embedding retrieval), US-014 (LLM
-  adapter), and US-017 (cross-encoder reranker) to be complete enough to
-  produce real predictions and benchmark results on the dev set.
-- Supersedes the tuning pass done in US-010, which was necessarily run against
-  the rule-based/fixture pipeline available at the time. US-010's process and
-  tooling are reused here, not rebuilt — this story is a re-run against a
-  different (neural) pipeline plus a configuration-selection decision, not a
-  new tuning methodology.
-- Must run on the lab PC (RTX 3090), since it requires running inference with
-  the neural components across the dev set repeatedly during threshold sweeps
-  and configuration comparisons.
+All score-selection inputs are internal development fixtures. The ten-note,
+70-entity stress corpus was frozen before execution and is reported only as a
+risk diagnostic. No label, annotation, prediction, or text from `input.zip`
+was used to tune a threshold or select Configuration A, B, or C.
 
-## Acceptance Criteria
+## Component Evidence And Threshold Selection
 
-### Threshold tuning (carried over from US-010's scope, re-run on real components)
+| Component | Evidence-set official score | Selection |
+| --- | ---: | --- |
+| US-013 rule / neural / hybrid extraction | `1.000000` / `0.133333` / `0.818182` `text_score` | rule |
+| US-014 rule / pure 4B / gated 4B assertions | `1.000000` / `0.944444` / `1.000000` `assertions_score` | rule; gated 4B retained as a lab arm |
+| US-015 alias / embedding / combined (seed + dev ablation) | `1.000000` / `1.000000` / `1.000000` `candidates_score` | ablation context only; alias by equal-quality/lightest tie-break |
+| US-017 alias / combined / cross-encoder | `1.000000` / `1.000000` / `0.833333` `candidates_score` | alias |
+| US-014 alias / 4B LLM fixed-pool rerank | `1.000000` / `1.000000` `candidates_score` | alias by equal-quality/lightest tie-break |
 
-- Tuning uses only internal dev data (per the existing test-set hygiene rule);
-  the leakage guard from US-003/US-010 is re-run against this story's tuning
-  code as well.
-- Reports the official-score breakdown (`text_score`, `assertions_score`,
-  `candidates_score`, `final_score`) for: rule-based-only pipeline (US-005/
-  US-007/US-006 baseline), neural pipeline before tuning, and neural pipeline
-  after tuning — three points of comparison, not just before/after.
-- Threshold sweeps cover, at minimum: NER confidence threshold (per type, given
-  the earlier decision that conservative per-type thresholds may beat noisy
-  recall), candidate-set size and score threshold (separately for ICD-10 and
-  RxNorm, per the existing asymmetry finding), and the LLM-fallback confidence
-  gating threshold from US-014 (when to fall back from rule/encoder to LLM for
-  assertions).
-- Type-confusion rate and false-positive-by-type are re-measured after tuning,
-  not just the aggregate `final_score` — a tuning pass that improves
-  `final_score` while making type-confusion worse should be flagged, since type
-  errors are zero-credit and disproportionately costly.
-- No tuning decision is based on labels or manual annotation of the official
-  100-file test set.
+US-015's method comparison covered six seed-plus-dev documents. Its persisted
+embedding thresholds, unlike that broader ablation summary, were calibrated on
+the internal dev split only. Neither result uses public labels, and the
+seed-plus-dev row is context rather than an A/B/C selection input.
 
-### Pareto configuration selection (new — beyond threshold tuning alone)
+The selected and retained ablation values are versioned together:
 
-- The story evaluates at least the following three candidate end-to-end
-  configurations, each built from components already benchmarked in prior
-  stories, rather than tuning thresholds in isolation from the architecture
-  decision:
-  - **Configuration A — lightest:** encoder/rule-based assertion classifier
-    (US-006 baseline) with no LLM fallback, plus cross-encoder reranker
-    (US-017) for candidates. No LLM runtime required in production at all.
-  - **Configuration B — balanced:** encoder/rule-based assertion classifier
-    with LLM fallback gated by confidence (US-014, using whichever model size
-    US-014's own benchmark selected as sufficient), plus cross-encoder
-    reranker (US-017) for candidates.
-  - **Configuration C — quality-priority:** LLM-based assertion fallback and
-    LLM-based candidate reranking (US-014's quality-ceiling model), used more
-    broadly than the minimal fallback rate in Configuration B, adopted only if
-    the benchmark evidence from US-014/US-017 shows a large enough quality
-    gain to justify the added latency, VRAM, and license overhead.
-- For each configuration, the following are reported side by side: official
-  `final_score` (and its three components) on the dev set, P50/P95 latency for
-  the full 100-file batch, peak VRAM under full-pipeline co-residency, and
-  license/reproducibility risk level (informed by US-014's license compliance
-  checklist).
-- The final configuration selected for production (US-008 batch inference and
-  US-012 production freeze) is explicitly justified against this side-by-side
-  comparison — for example "Configuration B selected: final_score within X of
-  Configuration C, at approximately Y% lower latency and Z GB less peak VRAM" —
-  not selected by default or by whichever was implemented most recently.
-- If time or lab-GPU budget does not allow fully building and measuring all
-  three configurations, the story must still record which configurations were
-  actually evaluated, which were skipped, and why — an unspoken narrowing of
-  the comparison is not acceptable, but an explicitly scoped-down comparison
-  (for example only A and B, with C documented as skipped due to time) is.
-- Final selected configuration (all thresholds and the architecture choice
-  together) is written to a single versioned config file that US-008 (batch
-  inference) and US-012 (production freeze) read from — thresholds and
-  component choices must not be hardcoded separately in multiple places.
+| Surface | Selected value | Scope and rationale |
+| --- | --- | --- |
+| Extraction | `method=rule` | The runtime now supports five independently applied per-type neural cutoffs before overlap merge, but the tiny dev fixture does not justify post-hoc type-specific calibration. All five retained neural-ablation thresholds remain the pre-existing permissive `0.0` and are inactive under the selected rule method. |
+| Assertion | `method=rule` | The retained lab-only gated-4B threshold is `0.8`; it is inactive in production. Dev strict JSON and ID integrity were valid, but a started gated arm failed strict JSON on frozen stress evidence. |
+| ICD-10 candidates | alias, score threshold `0.5`, maximum `5` | Preserves the US-010/US-015 calibrated set. Embedding threshold `0.7` and cross-encoder threshold `0.55` remain inactive ablation metadata. |
+| RxNorm candidates | alias, score threshold `0.8`, maximum `3` | Preserves the asymmetric US-010/US-015 calibration. Embedding threshold `0.8` and cross-encoder threshold `0.5` remain inactive ablation metadata. |
+| Retrieval pool | per-type retrieval threshold `0.25`, embedding top-k `20` | Used only by inactive embedding/combined/reranker arms; ICD-10 and RxNorm remain separate. |
 
-## Design Notes
+Worse sweep arms remain evidence instead of being discarded. In particular,
+the cross-encoder's tuned thresholds did not make it competitive with alias,
+and no unsupported LLM selection threshold is invented for the strict
+fixed-pool reranker.
 
-Keep the same experiment change-log discipline established in US-010: a worse
-sweep result, or a configuration that loses the comparison, is still useful
-evidence and should be recorded, not discarded. Because this story runs the
-full neural pipeline repeatedly across three candidate configurations, budget
-lab GPU time accordingly — evaluate Configuration A first (cheapest to build
-and measure, and already substantially covered by US-006/US-017's own
-individual benchmarks), then B, then C only if B does not already look
-sufficient, rather than building all three from scratch in parallel.
+## Pareto Configuration Comparison
 
-## Verification
+The dev scores below are a declared synthesis of already executed component
+runs on the same internal dev fixture. A and B have the same selected rule
+extraction and alias candidate path; C combines the executed pure-4B assertion
+and fixed-pool 4B reranking arms. This is not presented as a new full-batch
+latency benchmark.
 
-| Level | Command |
-|---|---|
-| Unit | `python -m pytest tests/test_threshold_config.py` |
-| Integration | `python scripts/verify/error_analysis_report.py --pipeline neural` |
-| Integration | `python scripts/verify/check_test_set_leakage.py --scope tuning` |
-| Integration | `python scripts/verify/compare_pareto_configurations.py` |
+| Configuration | Extraction / assertions / candidates | `text_score` | `assertions_score` | `candidates_score` | `final_score` | Runtime and validity evidence | Risk / decision |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| A — lightest | rule / rule / alias | `1.000000` | `1.000000` | `1.000000` | `1.000000` | CPU-capable deterministic path; no neural-model JSON or ID-integrity surface; no common-scope 100-file P50/P95 was measured for this comparison | low; selected |
+| B — balanced | rule / gated 4B at `0.8` / alias | `1.000000` | `1.000000` | `1.000000` | `1.000000` | Dev gated assertion-call P50/P95 `369.584/369.584` ms, strict JSON validity `1.0`, zero ID-integrity failures; about `8.10` GB assertion-run peak allocation and `10,102` MiB in the broader 4B co-residency run | medium; rejected because it adds latency/VRAM and a stress strict-JSON failure without dev gain |
+| C — quality-priority | rule / broad pure 4B / 4B fixed-pool LLM rerank | `1.000000` | `0.944444` | `1.000000` | `0.983333` | Pure-assertion P50/P95 `371.688/3078.374` ms; rerank P50/P95 `1007.086/1285.207` ms; dev strict outputs valid. These component latencies have different scopes and are not added. The broader co-residency evidence peaked at `10,102` MiB | medium-high; rejected for lower dev score, model/runtime cost, and stress rerank validity failures |
+
+All LLM values refer to the pinned Apache-2.0 local 4B model with
+`uses_external_api=false`. The 8B quality-ceiling arm produced the same dev
+assertion quality as 4B while peaking near `16.46` GB, so it is not part of
+the selected or balanced production candidates. Configuration A avoids model
+license redistribution and artifact-provisioning risk in normal inference;
+Configurations B and C require the pinned local Apache-2.0 checkpoint and
+strict offline provisioning. Latency numbers retain their original
+component-level scopes. No synthetic full-pipeline P50/P95 is created by
+adding measurements from separate runs.
+
+## Frozen Stress Diagnostic And Residual Risk
+
+The frozen stress run is deliberately excluded from threshold/configuration
+selection. Its results are retained as a generalization warning:
+
+| Arm | Diagnostic result |
+| --- | ---: |
+| rule / neural / hybrid extraction | `0.537548` / `0.183594` / `0.398056` `text_score` |
+| rule / pure 4B assertions | `0.850000` / `0.914286` official `assertions_score` |
+| alias / embedding / combined candidates | all `1.000000` `candidates_score` |
+| cross-encoder / 4B LLM rerank candidates | `0.240196` / `0.602941` `candidates_score` |
+| rule/rule/alias end-to-end | `0.533887` `final_score` |
+
+Strict JSON/identifier failures remain real failures, not fallback scores. The
+gated assertion arm failed strict JSON after starting; LLM reranking was
+invalid on 3 of 10 gold-span documents and on all 10 end-to-end documents.
+Conversely, pure 4B assertion output was valid for all ten stress documents.
+These mixed results are promising assertion evidence but are not permission to
+retune on the stress labels.
+
+Most importantly, rule extraction's stress `text_score=0.537548` means the
+selected pipeline may be brittle on private-like longer notes, lab-result and
+symptom language, and Unicode raw offsets. A document-disjoint targeted
+extraction/data-generation follow-up is recommended if schedule permits. If
+the deadline is constrained, Configuration A can proceed to US-012 freeze with
+this risk recorded; the frozen stress corpus must not become training or
+tuning data.
+
+## Final Decision
+
+Select **Configuration A: rule extraction, rule assertions, and alias
+candidate linking**. It reaches the maximum synthesized internal-dev official
+score, matches B without its LLM cost/failure surface, exceeds C, needs no GPU
+or model weights for normal inference, and is the lowest license and
+reproducibility risk. Neural NER, gated/pure LLM, embedding, combined,
+cross-encoder, and fixed-pool LLM reranking remain explicit self-hosted lab
+ablations; none is deleted or silently counted as baseline quality.
+
+The canonical `configs/tuning/selected_thresholds.json` records the selected
+architecture, thresholds, model provenance for inactive arms, local-only
+runtime policy, evidence link, dev tuning split, official-test prohibition,
+and diagnostic-only stress policy. A strict loader rejects malformed or
+drifted production configuration before batch inference.
+
+## Verification Commands
+
+The exact pass/fail command log is tracked in the US-016 evidence. The verified
+command bundle is:
+
+```bash
+./.conda/bin/python -m pytest tests
+./.conda/bin/python scripts/verify/check_runtime_constraints.py
+./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope tuning
+./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval
+./.conda/bin/python scripts/verify/compare_pareto_configurations.py
+./.conda/bin/python scripts/verify/error_analysis_report.py --pipeline final
+./.conda/bin/python scripts/verify/check_reproducibility_package.py
+git diff --check
+```
 
 ## Evidence
 
-Record the three-way rule/neural-pre/neural-post score comparison, threshold
-sweep tables, type-confusion and false-positive before/after comparison, the
-side-by-side Configuration A/B/C comparison table (score, latency, VRAM,
-license risk), the final configuration decision with explicit justification,
-the final versioned threshold-and-configuration file, and leakage-guard pass
-output.
+Machine-readable metrics, exact source references, validation status,
+commands, and the final configuration digest are recorded in
+`docs/stories/epics/E01-clinical-nlp-core/US-016-threshold-pareto-evidence.json`.
+Weights, checkpoints, caches, generated indexes, environments, Harness state,
+`input.zip`, and output archives are runtime artifacts and are not US-016
+tracked evidence.

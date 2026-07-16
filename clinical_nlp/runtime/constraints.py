@@ -92,6 +92,7 @@ def evaluate_runtime_constraints(
     stages = _as_list(config.get("pipeline_stages"))
     _check_models(models, root, issues)
     _check_stages(stages, issues)
+    _check_production_config(config, stages, root, issues)
     scanned_files = _scan_source_paths(
         _as_list(config.get("scan_paths")),
         root,
@@ -308,6 +309,150 @@ def _check_stages(stages: Sequence[Any], issues: list[GuardIssue]) -> None:
                         f"{path}.normal_inference_credentials",
                     )
                 )
+
+
+def _check_production_config(
+    registry: Mapping[str, Any],
+    stages: Sequence[Any],
+    root: Path,
+    issues: list[GuardIssue],
+) -> None:
+    """Reject drift between the runtime registry and the selected US-016 config."""
+
+    metadata = registry.get("production_config")
+    if metadata is None:
+        # Minimal test/extension registries predate US-016 and remain valid. The
+        # committed registry includes this block and is checked strictly below.
+        return
+    if not isinstance(metadata, Mapping):
+        issues.append(
+            GuardIssue(
+                "invalid_production_config",
+                "production_config must be an object",
+                "production_config",
+            )
+        )
+        return
+
+    raw_path = metadata.get("path")
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        issues.append(
+            GuardIssue(
+                "invalid_production_config",
+                "production_config.path must be a non-empty string",
+                "production_config.path",
+            )
+        )
+        return
+    config_path = root / raw_path
+    try:
+        production = _read_config(config_path)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        issues.append(
+            GuardIssue(
+                "production_config_unreadable",
+                f"cannot read selected production config: {exc}",
+                raw_path,
+            )
+        )
+        return
+
+    for field in ("schema_version", "config_version", "selected_configuration"):
+        expected = metadata.get(field)
+        observed = production.get(field)
+        if not isinstance(expected, str) or not expected or observed != expected:
+            issues.append(
+                GuardIssue(
+                    "production_config_metadata_drift",
+                    f"registry {field}={expected!r} does not match config {observed!r}",
+                    f"production_config.{field}",
+                )
+            )
+
+    if production.get("status") != "selected":
+        issues.append(
+            GuardIssue(
+                "production_config_not_selected",
+                "production config status must be selected",
+                f"{raw_path}.status",
+            )
+        )
+
+    runtime_policy = production.get("runtime_policy")
+    if not isinstance(runtime_policy, Mapping):
+        issues.append(
+            GuardIssue(
+                "invalid_production_runtime_policy",
+                "production config runtime_policy must be an object",
+                f"{raw_path}.runtime_policy",
+            )
+        )
+    else:
+        if runtime_policy.get("uses_external_api") is not False:
+            issues.append(
+                GuardIssue(
+                    "production_external_api_declared",
+                    "selected production config must set uses_external_api=false",
+                    f"{raw_path}.runtime_policy.uses_external_api",
+                )
+            )
+        if runtime_policy.get("network_required") is not False:
+            issues.append(
+                GuardIssue(
+                    "production_network_required",
+                    "selected production config must set network_required=false",
+                    f"{raw_path}.runtime_policy.network_required",
+                )
+            )
+
+    stage_by_name = {
+        str(stage.get("name")): stage
+        for stage in stages
+        if isinstance(stage, Mapping) and isinstance(stage.get("name"), str)
+    }
+    expected_modes = {
+        "entity_extraction": _nested_value(production, "extraction", "method"),
+        "assertion_prediction": _nested_value(production, "assertion", "method"),
+        "candidate_linking": _nested_value(production, "candidate_linking", "method"),
+    }
+    for stage_name, expected_mode in expected_modes.items():
+        stage = stage_by_name.get(stage_name)
+        if stage is None:
+            issues.append(
+                GuardIssue(
+                    "production_stage_missing",
+                    f"runtime registry is missing production stage {stage_name}",
+                    "pipeline_stages",
+                )
+            )
+            continue
+        observed_mode = stage.get("active_mode")
+        if observed_mode != expected_mode:
+            issues.append(
+                GuardIssue(
+                    "production_mode_drift",
+                    f"stage active_mode={observed_mode!r} does not match selected config {expected_mode!r}",
+                    f"pipeline_stages.{stage_name}.active_mode",
+                )
+            )
+
+    candidate_stage = stage_by_name.get("candidate_linking")
+    expected_reranker = _nested_value(
+        production, "candidate_linking", "active_reranker"
+    )
+    if candidate_stage is not None and candidate_stage.get("active_reranker") != expected_reranker:
+        issues.append(
+            GuardIssue(
+                "production_reranker_drift",
+                "candidate active_reranker does not match selected production config",
+                "pipeline_stages.candidate_linking.active_reranker",
+            )
+        )
+
+
+def _nested_value(mapping: Mapping[str, Any], section: str, field: str) -> Any:
+    value = mapping.get(section)
+    return value.get(field) if isinstance(value, Mapping) else None
 
 
 def _scan_source_paths(

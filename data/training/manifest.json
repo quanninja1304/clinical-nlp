@@ -86,6 +86,10 @@
       "purpose": "threshold_tuning"
     },
     {
+      "path": "configs/pareto_selection.json",
+      "purpose": "threshold_tuning"
+    },
+    {
       "path": "configs/evaluation.json",
       "purpose": "labeled_evaluation"
     },
@@ -112,6 +116,7 @@
     "python scripts/train_cross_encoder.py --device cuda",
     "python scripts/verify/eval_llm_adapter_benchmark.py",
     "python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder",
+    "python scripts/verify/compare_pareto_configurations.py",
     "python scripts/verify/check_training_data.py",
     "python scripts/verify/check_test_set_leakage.py"
   ],

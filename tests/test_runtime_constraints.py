@@ -58,6 +58,88 @@ def test_default_runtime_registry_passes():
     assert report.scanned_files >= 1
 
 
+def test_default_registry_is_aligned_with_selected_production_config():
+    with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
+        registry = json.load(handle)
+    with open(registry["production_config"]["path"], encoding="utf-8") as handle:
+        selected = json.load(handle)
+
+    metadata = registry["production_config"]
+    assert metadata["schema_version"] == selected["schema_version"]
+    assert metadata["config_version"] == selected["config_version"]
+    assert metadata["selected_configuration"] == selected["selected_configuration"]
+    stages = {stage["name"]: stage for stage in registry["pipeline_stages"]}
+    assert stages["entity_extraction"]["active_mode"] == selected["extraction"]["method"]
+    assert stages["assertion_prediction"]["active_mode"] == selected["assertion"]["method"]
+    assert stages["candidate_linking"]["active_mode"] == selected["candidate_linking"]["method"]
+    assert stages["candidate_linking"]["active_reranker"] == selected[
+        "candidate_linking"
+    ]["active_reranker"]
+
+
+def test_runtime_guard_rejects_production_mode_drift(tmp_path):
+    config = _base_config(tmp_path)
+    production_path = tmp_path / "selected.json"
+    production_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "clinical-nlp-production-config-v1",
+                "config_version": "1.0.0",
+                "selected_configuration": "A",
+                "status": "selected",
+                "runtime_policy": {
+                    "uses_external_api": False,
+                    "network_required": False,
+                },
+                "extraction": {"method": "rule"},
+                "assertion": {"method": "rule"},
+                "candidate_linking": {
+                    "method": "alias",
+                    "active_reranker": "none",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    config["production_config"] = {
+        "path": production_path.name,
+        "schema_version": "clinical-nlp-production-config-v1",
+        "config_version": "1.0.0",
+        "selected_configuration": "A",
+    }
+    common = {
+        "external_api": False,
+        "network_required": False,
+        "normal_inference_credentials": [],
+    }
+    config["pipeline_stages"] = [
+        {
+            "name": "entity_extraction",
+            "active_mode": "neural",
+            "implementation": "fixture.extraction",
+            **common,
+        },
+        {
+            "name": "assertion_prediction",
+            "active_mode": "rule",
+            "implementation": "fixture.assertions",
+            **common,
+        },
+        {
+            "name": "candidate_linking",
+            "active_mode": "alias",
+            "active_reranker": "none",
+            "implementation": "fixture.linking",
+            **common,
+        },
+    ]
+
+    report = _evaluate(tmp_path, config)
+
+    assert report.passed is False
+    assert "production_mode_drift" in _issue_codes(report)
+
+
 def test_default_registry_preserves_rule_baseline_and_registers_local_neural_model():
     with open("configs/runtime_constraints.json", encoding="utf-8") as handle:
         config = json.load(handle)

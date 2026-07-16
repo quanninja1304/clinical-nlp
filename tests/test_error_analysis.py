@@ -67,6 +67,24 @@ def test_report_confirms_persisted_threshold_config_matches_selected_sweep():
     assert persisted["candidate_linking"]["medication"]["threshold"] == 0.8
 
 
+def test_final_pipeline_report_executes_the_versioned_us016_config():
+    report = build_error_analysis_report(pipeline="final")
+
+    assert report["passed"] is True
+    assert report["pipeline"] == "final"
+    assert report["score_after"]["final_score"] == 1.0
+    executed = report["executed_final_configuration"]
+    assert executed["selected_configuration"] == "A"
+    assert executed["modes"] == {
+        "extraction": "rule",
+        "assertion": "rule",
+        "candidate_linking": "alias",
+        "reranker": "none",
+    }
+    assert executed["execution_status"] == "completed"
+    assert len(executed["sha256"]) == 64
+
+
 def test_report_fails_when_persisted_threshold_config_drifts(tmp_path):
     drifted_config = tmp_path / "selected_thresholds.json"
     drifted_config.write_text(

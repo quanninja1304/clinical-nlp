@@ -192,6 +192,32 @@ evidence, not an estimate of official competition quality. `input.zip` is
 forbidden for prompt, threshold, model, or production-path selection and may
 only be used for an unlabeled crash/format smoke test.
 
+## Recorded US-016 Pareto Selection
+
+US-016 synthesizes the executed US-013/014/015/017 component results on the
+internal dev fixture and selects one architecture together with its calibrated
+thresholds. Configuration A (rule extraction, rule assertions, alias linking)
+scored `1.000000/1.000000/1.000000`, for `final_score=1.000000`.
+Configuration B (rule, gated 4B at confidence `0.8`, alias) tied those scores
+but added model latency, VRAM, and a strict-output failure surface.
+Configuration C (rule, broad pure 4B assertions, fixed-pool 4B LLM reranking)
+scored `1.000000/0.944444/1.000000`, for `final_score=0.983333`.
+Configuration A is therefore selected by equal-or-better quality and the
+lightest-runtime tie-break.
+
+The single versioned production source is
+`configs/tuning/selected_thresholds.json`. It also retains inactive neural,
+embedding, LLM, and cross-encoder thresholds so ablations remain reproducible
+without changing the selected runtime path. Component latency measurements
+have different scopes and must remain separate; they must not be added to
+invent a full-pipeline P50/P95.
+
+The frozen US-018 stress results remain diagnostic-only and were not used to
+tune or select this config. In particular, rule extraction's stress
+`text_score=0.537548` is a high-priority generalization risk, not a signal to
+fit thresholds to those ten notes. `input.zip` text, labels, annotations, and
+predictions remain forbidden for production-path selection.
+
 ## Schedule Safety Floors
 
 These floors are sanity checks, not final quality targets. Do not optimize

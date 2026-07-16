@@ -17,6 +17,22 @@ raw .txt clinical note
 Relation extraction, knowledge graph loading, and analytics are not part of the
 core flow for Round 1.
 
+## Canonical Production Configuration
+
+`configs/tuning/selected_thresholds.json` is the only versioned production
+source for component selection and thresholds. The strict runtime loader must
+reject schema or metadata drift and construct the US-008 batch pipeline from
+that file. The US-016 selection is Configuration A: `rule` extraction,
+`rule` assertions, and `alias` candidate linking, with ICD-10 threshold/max
+`0.5/5` and RxNorm threshold/max `0.8/3`.
+
+Neural extraction, gated/pure local LLM assertions, embedding/combined
+retrieval, cross-encoder reranking, and fixed-pool LLM reranking remain
+explicit lab arms and fallbacks where their contracts say so; their presence
+must not change the production path or let fallback quality be attributed to
+an ablation. US-012 is not yet implemented, but its freeze must read this same
+canonical config instead of copying values into another production file.
+
 ## Entity Object Schema
 
 Each predicted entity is represented as one object:

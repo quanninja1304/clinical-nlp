@@ -19,6 +19,10 @@ from clinical_nlp.linking.candidate_set import (
     MEDICATION,
     LinkerConfig,
 )
+from clinical_nlp.runtime.production import (
+    load_production_config,
+    production_config_sha256,
+)
 from clinical_nlp.terminology import ICD10, RXNORM
 
 
@@ -36,8 +40,12 @@ def build_error_analysis_report(
     selected_threshold_config: str | Path = "configs/tuning/selected_thresholds.json",
     icd_thresholds: Sequence[float] = DEFAULT_ICD_THRESHOLDS,
     rxnorm_thresholds: Sequence[float] = DEFAULT_RXNORM_THRESHOLDS,
+    pipeline: str = "baseline",
 ) -> dict[str, Any]:
-    """Build the US-010 report using only internal dev data."""
+    """Build the dev-only tuning report and optionally execute the US-016 config."""
+
+    if pipeline not in {"baseline", "final"}:
+        raise ValueError("pipeline must be baseline or final")
 
     leakage_report = check_test_set_leakage(root, scope="tuning")
     if not leakage_report.passed:
@@ -66,7 +74,30 @@ def build_error_analysis_report(
         icd_threshold=float(selected["thresholds"][ICD10]),
         rxnorm_threshold=float(selected["thresholds"][RXNORM]),
     )
-    tuned_result = _run_experiment(records, base_entities_by_id, selected_configs)
+    production_config = None
+    effective_configs = selected_configs
+    if pipeline == "final":
+        production_config = load_production_config(selected_threshold_config)
+        effective_modes = {
+            "extraction": production_config.extraction.method,
+            "assertion": production_config.assertion.method,
+            "candidate_linking": production_config.candidate.method,
+            "reranker": production_config.candidate.active_reranker,
+        }
+        expected_modes = {
+            "extraction": "rule",
+            "assertion": "rule",
+            "candidate_linking": "alias",
+            "reranker": "none",
+        }
+        if effective_modes != expected_modes:
+            raise ValueError(
+                "final error analysis currently requires selected rule/rule/alias "
+                f"without a reranker, observed {effective_modes}"
+            )
+        effective_configs = production_config.linker_configs()
+
+    tuned_result = _run_experiment(records, base_entities_by_id, effective_configs)
     persisted_config = _read_threshold_config(selected_threshold_config)
     config_alignment = _threshold_config_alignment(
         selected_configs,
@@ -76,6 +107,7 @@ def build_error_analysis_report(
 
     return {
         "passed": config_alignment["passed"],
+        "pipeline": pipeline,
         "tuning_data": {
             "root": root,
             "split": split,
@@ -86,6 +118,24 @@ def build_error_analysis_report(
         "score_before": baseline_result["official_score"],
         "score_after": tuned_result["official_score"],
         "selected_final_configuration": _configuration_summary(selected_configs),
+        "executed_final_configuration": (
+            {
+                "config_id": production_config.config_id,
+                "config_version": production_config.config_version,
+                "selected_configuration": production_config.selected_configuration,
+                "source_path": str(production_config.source_path),
+                "sha256": production_config_sha256(selected_threshold_config),
+                "modes": {
+                    "extraction": production_config.extraction.method,
+                    "assertion": production_config.assertion.method,
+                    "candidate_linking": production_config.candidate.method,
+                    "reranker": production_config.candidate.active_reranker,
+                },
+                "execution_status": "completed",
+            }
+            if production_config is not None
+            else None
+        ),
         "persisted_threshold_config": persisted_config,
         "threshold_config_alignment": config_alignment,
         "type_thresholds": {

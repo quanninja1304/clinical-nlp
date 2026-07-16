@@ -135,6 +135,23 @@ use from `nvidia-smi`, and zero OOM on the 24,564 MiB RTX 3090 Ti. This is the
 verified full-pipeline configuration; the 8B model is a separately measured
 quality ceiling and is not claimed as the co-resident default.
 
+US-016 makes `configs/tuning/selected_thresholds.json` the single versioned
+production source. Its strict loader selects Configuration A: rule extraction,
+rule assertions, and alias candidate linking. Normal inference for this
+selection requires no model weights, GPU, network, external API, or credential.
+The pinned local neural and LLM metadata remain in the same config only as
+inactive, self-hosted ablation provenance; they do not make those artifacts a
+production dependency.
+
+US-008 batch inference reads this canonical file instead of maintaining
+separate hardcoded architecture choices and thresholds. US-012's final-freeze
+implementation is not yet present, but it must consume the same loader/config
+rather than copy these values. The config explicitly records internal-dev
+tuning, forbids official-test use, and marks frozen stress evidence as
+diagnostic-only. Rule extraction's private-like stress `text_score=0.537548`
+is a recorded production risk and motivates independent, document-disjoint
+follow-up data rather than tuning on the frozen corpus.
+
 ## Runtime Constraint Guard
 
 The project must include a guard that exits non-zero when a hard constraint is

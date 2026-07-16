@@ -48,6 +48,12 @@ def _logits(*label_ids):
     ]
 
 
+def _weak_logits(label_id):
+    """Return a uniquely winning label with deliberately low confidence."""
+
+    return [0.1 if index == label_id else 0.0 for index in range(len(BIO_LABELS))]
+
+
 class FakeTokenizer:
     is_fast = True
 
@@ -257,6 +263,51 @@ def test_neural_extractor_runs_overlapping_windows_and_returns_one_exact_raw_spa
     assert "offset_mapping" not in model.calls[0]
     assert "overflow_to_sample_mapping" not in model.calls[0]
     assert model.eval_called is True
+
+
+def test_neural_per_type_thresholds_filter_spans_before_overlap_merge():
+    text = "đau aspirin"
+    encoded = {
+        "input_ids": [[0, 1, 2, 0]],
+        "attention_mask": [[1, 1, 1, 1]],
+        "offset_mapping": [[(0, 0), (0, 3), (4, 11), (0, 0)]],
+        "overflow_to_sample_mapping": [0],
+    }
+    tokenizer = FakeTokenizer(encoded)
+    model = FakeModel(
+        [[
+            _logits(LABEL_TO_ID["O"])[0],
+            _weak_logits(LABEL_TO_ID[f"B-{SYMPTOM}"]),
+            _logits(LABEL_TO_ID[f"B-{MEDICATION}"])[0],
+            _logits(LABEL_TO_ID["O"])[0],
+        ]]
+    )
+    extractor = NeuralEntityExtractor(
+        config=NeuralNERConfig(
+            model_path="unused-local-fixture",
+            device="cpu",
+            confidence_threshold=0.0,
+            confidence_thresholds={SYMPTOM: 0.5, MEDICATION: 0.5},
+        ),
+        tokenizer=tokenizer,
+        model=model,
+    )
+
+    assert extractor.extract(text) == [_entity(text, "aspirin", MEDICATION)]
+
+
+@pytest.mark.parametrize(
+    ("thresholds", "message"),
+    [
+        ({"NOT_OFFICIAL": 0.5}, "unsupported entity type"),
+        ({SYMPTOM: True}, "must be numeric"),
+        ({SYMPTOM: float("nan")}, "must be in"),
+        ({SYMPTOM: 1.01}, "must be in"),
+    ],
+)
+def test_neural_per_type_thresholds_are_strictly_validated(thresholds, message):
+    with pytest.raises(ValueError, match=message):
+        NeuralNERConfig(confidence_thresholds=thresholds)
 
 
 def test_hybrid_prioritizes_rules_adds_lab_prepass_and_keeps_non_overlapping_neural():

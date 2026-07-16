@@ -6,9 +6,14 @@ import pytest
 from clinical_nlp.batch import (
     BatchInferencePipeline,
     build_default_pipeline,
+    build_pipeline_from_production_config,
     run_batch_inference,
 )
-from clinical_nlp.extraction import HybridEntityExtractor, NeuralEntityExtractor
+from clinical_nlp.extraction import (
+    HybridEntityExtractor,
+    NeuralEntityExtractor,
+    RuleBasedEntityExtractor,
+)
 from clinical_nlp.linking import (
     ALIAS_METHOD,
     COMBINED_METHOD,
@@ -53,6 +58,13 @@ def test_batch_runner_writes_matching_json_files_and_valid_zip(tmp_path):
     assert report.failed == 0
     assert report.crash_rate == 0.0
     assert report.package_validated is True
+    production = report.to_dict()["production_configuration"]
+    assert production["selected_configuration"] == "A"
+    assert production["source_path"].endswith(
+        "configs/tuning/selected_thresholds.json"
+    )
+    assert production["overrides"] == []
+    assert len(production["sha256"]) == 64
     candidate_linking = report.to_dict()["candidate_linking"]
     assert candidate_linking["requested_method"] == ALIAS_METHOD
     assert candidate_linking["effective_method"] == ALIAS_METHOD
@@ -162,14 +174,38 @@ def test_default_pipeline_composes_existing_modules():
     assert pipeline.__name__ == "BatchInferencePipeline"
 
 
+def test_versioned_production_config_is_the_default_runtime_source():
+    pipeline = build_pipeline_from_production_config()
+
+    assert isinstance(pipeline.extractor, RuleBasedEntityExtractor)
+    assert pipeline.linker.method == ALIAS_METHOD
+    assert pipeline.linker.configs["CHẨN_ĐOÁN"].terminology == ICD10
+    assert pipeline.linker.configs["CHẨN_ĐOÁN"].threshold == pytest.approx(0.5)
+    assert pipeline.linker.configs["CHẨN_ĐOÁN"].max_candidates == 5
+    assert pipeline.linker.configs["THUỐC"].terminology == RXNORM
+    assert pipeline.linker.configs["THUỐC"].threshold == pytest.approx(0.8)
+    assert pipeline.linker.configs["THUỐC"].max_candidates == 3
+    production = pipeline.production_configuration_report()
+    assert production is not None
+    assert production["selected_configuration"] == "A"
+    assert production["overrides"] == []
+
+
 def test_pipeline_exposes_strict_neural_and_optional_hybrid_modes():
-    neural = build_default_pipeline(extraction_model="neural", device="cpu")
+    neural = build_default_pipeline(
+        extraction_model="neural",
+        device="cpu",
+        confidence_thresholds={"TRIỆU_CHỨNG": 0.25},
+    )
     hybrid = build_default_pipeline(
         extraction_model="rule_neural_hybrid",
         device="cpu",
     )
 
     assert isinstance(neural.extractor, NeuralEntityExtractor)
+    assert neural.extractor.config.confidence_thresholds == {
+        "TRIỆU_CHỨNG": 0.25
+    }
     assert isinstance(hybrid.extractor, HybridEntityExtractor)
     assert hybrid.extractor.fallback_on_neural_error is True
 
@@ -266,6 +302,89 @@ def test_batch_cli_preserves_per_terminology_fallback_report(tmp_path, capsys):
     assert report["effective_method"] == ALIAS_METHOD
     assert report["per_terminology"][ICD10]["status"] == "alias_fallback"
     assert report["per_terminology"][RXNORM]["status"] == "alias_fallback"
+
+
+def test_batch_cli_without_architecture_overrides_uses_production_config(
+    tmp_path,
+    capsys,
+):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "1.txt").write_text(
+        "Chan doan viem phoi, dung aspirin.",
+        encoding="utf-8",
+    )
+
+    returncode = batch_cli.main(
+        [
+            "--input-dir",
+            str(input_dir),
+            "--output-dir",
+            str(tmp_path / "output"),
+            "--zip-path",
+            str(tmp_path / "output.zip"),
+            "--log-path",
+            str(tmp_path / "errors.jsonl"),
+            "--skip-runtime-guard",
+            "--no-package-validation",
+        ]
+    )
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+
+    assert returncode == 0
+    assert captured.err == ""
+    assert report["candidate_linking"]["requested_method"] == ALIAS_METHOD
+    assert report["assertion_prediction"]["requested_method"] == "rule"
+    assert report["production_configuration"]["selected_configuration"] == "A"
+    assert report["production_configuration"]["overrides"] == []
+
+
+def test_batch_cli_auto_device_is_an_explicit_none_override(
+    tmp_path,
+    capsys,
+    monkeypatch,
+):
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "1.txt").write_text("", encoding="utf-8")
+    captured = {}
+
+    def fake_builder(config_path, **overrides):
+        captured["config_path"] = config_path
+        captured["overrides"] = overrides
+        return build_default_pipeline()
+
+    monkeypatch.setattr(
+        batch_cli,
+        "build_pipeline_from_production_config",
+        fake_builder,
+    )
+
+    returncode = batch_cli.main(
+        [
+            "--input-dir",
+            str(input_dir),
+            "--output-dir",
+            str(tmp_path / "output"),
+            "--zip-path",
+            str(tmp_path / "output.zip"),
+            "--log-path",
+            str(tmp_path / "errors.jsonl"),
+            "--model",
+            "neural",
+            "--device",
+            "auto",
+            "--skip-runtime-guard",
+            "--no-package-validation",
+        ]
+    )
+    capsys.readouterr()
+
+    assert returncode == 0
+    assert captured["overrides"]["extraction_model"] == "neural"
+    assert "device" in captured["overrides"]
+    assert captured["overrides"]["device"] is None
 
 
 def test_batch_cli_accepts_optional_cross_encoder_runtime_arguments(tmp_path, capsys):

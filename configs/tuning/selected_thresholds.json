@@ -1,9 +1,101 @@
 {
-  "schema_version": "clinical-nlp-thresholds-v1",
+  "schema_version": "clinical-nlp-production-config-v1",
+  "config_version": "1.0.0",
+  "config_id": "us016-production-a-rule-rule-alias-v1",
+  "status": "selected",
+  "selected_configuration": "A",
   "tuned_on": "data/training/splits/dev.jsonl",
   "official_test_usage": "forbidden",
+  "stress_evaluation_usage": "diagnostic_only_not_tuning_or_selection",
   "selection_policy": "prefer current default when tied for final_score on internal dev",
+  "runtime_policy": {
+    "uses_external_api": false,
+    "network_required": false,
+    "normal_inference_credentials": []
+  },
+  "pareto_selection": {
+    "evaluated_configurations": [
+      "A",
+      "B",
+      "C"
+    ],
+    "selected_configuration": "A",
+    "selection_evidence": "docs/stories/epics/E01-clinical-nlp-core/US-016-threshold-pareto-evidence.json",
+    "stress_used_for_selection": false,
+    "decision": "Select the lightest rule/rule/alias configuration: it matches or exceeds internal-dev quality while avoiding optional model latency, VRAM, and failure modes."
+  },
+  "extraction": {
+    "method": "rule",
+    "supported_methods": [
+      "rule",
+      "neural",
+      "rule_neural_hybrid"
+    ],
+    "neural_confidence_thresholds": {
+      "TRIỆU_CHỨNG": 0.0,
+      "TÊN_XÉT_NGHIỆM": 0.0,
+      "KẾT_QUẢ_XÉT_NGHIỆM": 0.0,
+      "CHẨN_ĐOÁN": 0.0,
+      "THUỐC": 0.0
+    },
+    "threshold_application": "inactive_when_method_rule",
+    "device": "cuda",
+    "max_length": 512,
+    "stride": 128,
+    "batch_size": 8,
+    "neural_model": {
+      "model_name": "distilbert-base-multilingual-cased",
+      "parameter_count": 134742539,
+      "source": "Multilingual DistilBERT initialized from distilbert-base-multilingual-cased and fine-tuned locally",
+      "source_url": "not-recorded-in-us013-evidence",
+      "license": "not-recorded-in-us013-evidence",
+      "revision": "not-recorded-in-us013-evidence",
+      "local_path": "models/us013-neural-ner/checkpoint-final",
+      "uses_external_api": false,
+      "network_required": false,
+      "active": false
+    }
+  },
+  "assertion": {
+    "method": "rule",
+    "supported_methods": [
+      "rule",
+      "llm",
+      "gated_llm"
+    ],
+    "llm_confidence_threshold": 0.8,
+    "threshold_application": "inactive_when_method_rule",
+    "invalid_response_action": "atomic_rule_baseline_fallback",
+    "device": "cuda",
+    "max_input_tokens": 4096,
+    "max_new_tokens": 256,
+    "llm_model": {
+      "model_name": "Qwen/Qwen3-4B-Instruct-2507",
+      "parameter_count": 4022468096,
+      "source": "Pinned public Qwen3-4B-Instruct-2507 checkpoint loaded from local files",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "license": "Apache-2.0",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "local_path": "models/us014-self-hosted-llm/qwen3-4b-instruct-2507",
+      "uses_external_api": false,
+      "network_required": false,
+      "active": false
+    }
+  },
   "candidate_linking": {
+    "method": "alias",
+    "supported_methods": [
+      "alias",
+      "embedding",
+      "combined",
+      "cross_encoder"
+    ],
+    "active_reranker": "none",
+    "cross_encoder_pool_method": "combined",
+    "embedding_device": "cuda",
+    "cross_encoder_device": "cuda",
+    "cross_encoder_batch_size": 32,
+    "cross_encoder_max_length": 256,
     "diagnosis": {
       "entity_type": "CH\u1ea8N_\u0110O\u00c1N",
       "terminology": "icd10",
@@ -16,8 +108,10 @@
       "threshold": 0.5,
       "max_candidates": 5,
       "retrieval_threshold": 0.25,
+      "embedding_top_k": 20,
       "embedding_threshold": 0.7,
-      "embedding_retrieval_threshold": 0.25
+      "embedding_retrieval_threshold": 0.25,
+      "cross_encoder_threshold": 0.55
     },
     "medication": {
       "entity_type": "THU\u1ed0C",
@@ -31,8 +125,38 @@
       "threshold": 0.8,
       "max_candidates": 3,
       "retrieval_threshold": 0.25,
+      "embedding_top_k": 20,
       "embedding_threshold": 0.8,
-      "embedding_retrieval_threshold": 0.25
+      "embedding_retrieval_threshold": 0.25,
+      "cross_encoder_threshold": 0.5
+    },
+    "embedding_model": {
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "parameter_count": 117653760,
+      "source": "Pinned Sentence Transformers multilingual MiniLM encoder loaded from local files",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "license": "Apache-2.0",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "local_path": "models/us015-multilingual-embedding/model",
+      "uses_external_api": false,
+      "network_required": false,
+      "active": false
+    },
+    "embedding_index_paths": {
+      "icd10": "models/us015-multilingual-embedding/indexes/icd10.npz",
+      "rxnorm": "models/us015-multilingual-embedding/indexes/rxnorm.npz"
+    },
+    "cross_encoder_model": {
+      "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 sequence-pair classifier",
+      "parameter_count": 117654145,
+      "source": "US-017 classifier fine-tuned locally from the pinned multilingual MiniLM base",
+      "source_url": "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "license": "Apache-2.0",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "local_path": "models/us017-cross-encoder/checkpoint-final",
+      "uses_external_api": false,
+      "network_required": false,
+      "active": false
     },
     "us015_method_ablation": {
       "metric": "official score simulator candidates_score",

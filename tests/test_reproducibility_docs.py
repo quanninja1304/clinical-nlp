@@ -163,7 +163,47 @@ def test_manifest_records_required_data_model_and_commands():
     assert "runtime_guard" in manifest["commands"]
     assert manifest["commands"]["eval_stress_pipeline"].endswith("--all")
     assert "batch_inference" in manifest["commands"]
-    assert "--model rule" in manifest["commands"]["batch_inference"]
+    assert (
+        "--production-config configs/tuning/selected_thresholds.json"
+        in manifest["commands"]["batch_inference"]
+    )
+    assert manifest["thresholds"]["selected_configuration"] == "A"
+    assert manifest["thresholds"]["stress_evaluation_usage"] == (
+        "diagnostic_only_not_tuning_or_selection"
+    )
+
+
+def test_one_canonical_production_config_is_shared_by_registries_and_commands():
+    manifest = json.loads(
+        (PROJECT_ROOT / "configs/reproducibility_manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    runtime = json.loads(
+        (PROJECT_ROOT / "configs/runtime_constraints.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    selected_path = manifest["thresholds"]["selected"]
+    selected = json.loads((PROJECT_ROOT / selected_path).read_text(encoding="utf-8"))
+
+    assert runtime["production_config"]["path"] == selected_path
+    assert runtime["production_config"]["schema_version"] == selected["schema_version"]
+    assert runtime["production_config"]["config_version"] == selected["config_version"]
+    assert runtime["production_config"]["selected_configuration"] == "A"
+    assert selected["extraction"]["method"] == "rule"
+    assert selected["assertion"]["method"] == "rule"
+    assert selected["candidate_linking"]["method"] == "alias"
+    assert any(
+        len(command) >= 4
+        and command[-3].endswith("error_analysis_report.py")
+        and command[-2:] == ("--pipeline", "final")
+        for command in REHEARSAL_COMMANDS
+    )
+    assert any(
+        command[-1] == "scripts/verify/compare_pareto_configurations.py"
+        for command in REHEARSAL_COMMANDS
+    )
 
 
 def test_model_weights_caches_and_generated_outputs_are_ignored():

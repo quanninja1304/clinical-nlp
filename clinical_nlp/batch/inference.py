@@ -27,12 +27,20 @@ from clinical_nlp.linking import (
     DEFAULT_EMBEDDING_INDEX_DIR,
     DEFAULT_EMBEDDING_MODEL_PATH,
     CandidateSetLinker,
+    CrossEncoderSelectionConfig,
     CrossEncoderCandidateLinker,
     CrossEncoderReranker,
     LocalCrossEncoderScorer,
+    LinkerConfig,
     TransformerTextEncoder,
 )
 from clinical_nlp.llm import DEFAULT_SMALL_LLM_PATH, LocalTransformersLLM
+from clinical_nlp.runtime.production import (
+    DEFAULT_PRODUCTION_CONFIG_PATH,
+    ProductionPipelineConfig,
+    load_production_config,
+    production_config_sha256,
+)
 from clinical_nlp.terminology import build_default_terminology_indexes
 from clinical_nlp.validation.official_schema import (
     ValidationError,
@@ -95,6 +103,7 @@ class BatchRunReport:
     files: tuple[FileRunResult, ...]
     candidate_linking: Mapping[str, Any] | None = None
     assertion_prediction: Mapping[str, Any] | None = None
+    production_configuration: Mapping[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload = {
@@ -113,6 +122,10 @@ class BatchRunReport:
             payload["candidate_linking"] = dict(self.candidate_linking)
         if self.assertion_prediction is not None:
             payload["assertion_prediction"] = dict(self.assertion_prediction)
+        if self.production_configuration is not None:
+            payload["production_configuration"] = dict(
+                self.production_configuration
+            )
         return payload
 
 
@@ -124,10 +137,17 @@ class BatchInferencePipeline:
         extractor: EntityExtractor,
         assertion_predictor: AssertionPredictor,
         linker: CandidateLinker,
+        *,
+        production_configuration: Mapping[str, Any] | None = None,
     ):
         self.extractor = extractor
         self.assertion_predictor = assertion_predictor
         self.linker = linker
+        self._production_configuration = (
+            dict(production_configuration)
+            if production_configuration is not None
+            else None
+        )
 
     def predict(self, text: str) -> list[dict[str, Any]]:
         extracted = self.extractor.extract(text)
@@ -153,6 +173,13 @@ class BatchInferencePipeline:
             "llm_calls": 0,
         }
 
+    def production_configuration_report(self) -> dict[str, Any] | None:
+        """Expose immutable selected-config provenance for batch evidence."""
+
+        if self._production_configuration is None:
+            return None
+        return dict(self._production_configuration)
+
     def reset_run_reports(self) -> None:
         """Reset stateful component counters before one batch run."""
 
@@ -169,6 +196,10 @@ def build_default_pipeline(
     model_path: str | Path = "models/us013-neural-ner/checkpoint-final",
     device: str | None = None,
     confidence_threshold: float = 0.0,
+    confidence_thresholds: Mapping[str, float] | None = None,
+    neural_max_length: int = 512,
+    neural_stride: int = 128,
+    neural_batch_size: int = 8,
     assertion_method: str = RULE_ASSERTION_METHOD,
     llm_model_path: str | Path = DEFAULT_SMALL_LLM_PATH,
     llm_model_name: str | None = None,
@@ -184,6 +215,8 @@ def build_default_pipeline(
     cross_encoder_device: str = "cpu",
     cross_encoder_batch_size: int = 32,
     cross_encoder_max_length: int = 256,
+    linker_configs: Mapping[str, LinkerConfig] | None = None,
+    cross_encoder_configs: Mapping[str, CrossEncoderSelectionConfig] | None = None,
 ) -> BatchInferencePipeline:
     """Build a local pipeline with explicit extraction and candidate-linking arms.
 
@@ -202,7 +235,11 @@ def build_default_pipeline(
         extractor = build_neural_extractor(
             model_path,
             device=device,
+            max_length=neural_max_length,
+            stride=neural_stride,
+            batch_size=neural_batch_size,
             confidence_threshold=confidence_threshold,
+            confidence_thresholds=confidence_thresholds,
         )
     elif extraction_model == "rule_neural_hybrid":
         extractor = build_hybrid_extractor(
@@ -210,7 +247,11 @@ def build_default_pipeline(
             training_root=training_root,
             terminology_root=terminology_root,
             device=device,
+            max_length=neural_max_length,
+            stride=neural_stride,
+            batch_size=neural_batch_size,
             confidence_threshold=confidence_threshold,
+            confidence_thresholds=confidence_thresholds,
             fallback_on_neural_error=True,
         )
     else:
@@ -229,12 +270,14 @@ def build_default_pipeline(
     if candidate_method == CROSS_ENCODER_METHOD:
         pool_linker = CandidateSetLinker(
             indexes=terminology_indexes,
+            configs=linker_configs,
             method=COMBINED_METHOD,
             embedding_index_dir=embedding_index_dir,
             embedding_encoder=embedding_encoder,
         )
         alias_linker = CandidateSetLinker(
             indexes=terminology_indexes,
+            configs=linker_configs,
             method=ALIAS_METHOD,
         )
         scorer = LocalCrossEncoderScorer(
@@ -245,12 +288,17 @@ def build_default_pipeline(
         )
         linker: CandidateLinker = CrossEncoderCandidateLinker(
             pool_linker,
-            CrossEncoderReranker(terminology_indexes, scorer),
+            CrossEncoderReranker(
+                terminology_indexes,
+                scorer,
+                configs=cross_encoder_configs,
+            ),
             alias_linker,
         )
     else:
         linker = CandidateSetLinker(
             indexes=terminology_indexes,
+            configs=linker_configs,
             method=candidate_method,
             embedding_index_dir=embedding_index_dir,
             embedding_encoder=embedding_encoder,
@@ -280,6 +328,119 @@ def build_default_pipeline(
     )
 
 
+_PRODUCTION_OVERRIDE_NAMES = frozenset(
+    {
+        "training_root",
+        "terminology_root",
+        "extraction_model",
+        "model_path",
+        "device",
+        "confidence_threshold",
+        "confidence_thresholds",
+        "neural_max_length",
+        "neural_stride",
+        "neural_batch_size",
+        "assertion_method",
+        "llm_model_path",
+        "llm_model_name",
+        "llm_device",
+        "assertion_confidence_threshold",
+        "llm_max_input_tokens",
+        "llm_max_new_tokens",
+        "candidate_method",
+        "embedding_model_path",
+        "embedding_index_dir",
+        "embedding_device",
+        "cross_encoder_model_path",
+        "cross_encoder_device",
+        "cross_encoder_batch_size",
+        "cross_encoder_max_length",
+        "linker_configs",
+        "cross_encoder_configs",
+    }
+)
+
+
+def build_pipeline_from_production_config(
+    config_path: str | Path = DEFAULT_PRODUCTION_CONFIG_PATH,
+    **overrides: Any,
+) -> BatchInferencePipeline:
+    """Build the runtime pipeline from the one versioned production config.
+
+    Overrides are reserved for explicit CLI ablations and diagnostics.  The
+    ordinary batch path supplies none, so architecture, calibrated thresholds,
+    artifact paths, and candidate limits all come from the validated config.
+    """
+
+    unknown = sorted(set(overrides) - _PRODUCTION_OVERRIDE_NAMES)
+    if unknown:
+        raise TypeError(
+            "unsupported production pipeline override(s): " + ", ".join(unknown)
+        )
+    config = load_production_config(config_path)
+    pipeline_kwargs = _production_pipeline_kwargs(config)
+    pipeline_kwargs.update(overrides)
+    pipeline = build_default_pipeline(**pipeline_kwargs)
+    pipeline._production_configuration = {  # noqa: SLF001 - internal constructor metadata.
+        "config_id": config.config_id,
+        "config_version": config.config_version,
+        "schema_version": config.schema_version,
+        "selected_configuration": config.selected_configuration,
+        "source_path": config.source_path_repo_relative.as_posix(),
+        "sha256": production_config_sha256(config.source_path),
+        "overrides": sorted(overrides),
+    }
+    return pipeline
+
+
+def _production_pipeline_kwargs(
+    config: ProductionPipelineConfig,
+) -> dict[str, Any]:
+    candidate_method = config.candidate.method
+    if config.candidate.active_reranker == CROSS_ENCODER_METHOD:
+        candidate_method = CROSS_ENCODER_METHOD
+
+    index_parents = {
+        path.parent for path in config.candidate.embedding_index_paths.values()
+    }
+    if len(index_parents) != 1:
+        raise ValueError(
+            "production embedding index paths must share one parent directory"
+        )
+    embedding_index_dir = next(iter(index_parents))
+
+    return {
+        "extraction_model": config.extraction.method,
+        "model_path": config.extraction.neural_model.local_path,
+        "device": config.extraction.device,
+        # The complete per-type map is authoritative.  The global value is a
+        # fallback only for any future supported type omitted by an older
+        # config schema (the v1 loader currently requires all five).
+        "confidence_threshold": 0.0,
+        "confidence_thresholds": config.extraction.neural_confidence_thresholds,
+        "neural_max_length": config.extraction.max_length,
+        "neural_stride": config.extraction.stride,
+        "neural_batch_size": config.extraction.batch_size,
+        "assertion_method": config.assertion.method,
+        "llm_model_path": config.assertion.llm_model.local_path,
+        "llm_model_name": config.assertion.llm_model.model_name,
+        "llm_device": config.assertion.device,
+        "assertion_confidence_threshold": config.assertion.llm_confidence_threshold,
+        "llm_max_input_tokens": config.assertion.max_input_tokens,
+        "llm_max_new_tokens": config.assertion.max_new_tokens,
+        "candidate_method": candidate_method,
+        "embedding_model_path": config.candidate.embedding_model.local_path,
+        "embedding_index_dir": embedding_index_dir,
+        "embedding_device": config.candidate.embedding_device,
+        "cross_encoder_model_path": config.candidate.cross_encoder_model.local_path,
+        "cross_encoder_device": config.candidate.cross_encoder_device,
+        "cross_encoder_batch_size": config.candidate.cross_encoder_batch_size,
+        "cross_encoder_max_length": config.candidate.cross_encoder_max_length,
+        "linker_configs": config.linker_configs(),
+        "cross_encoder_configs": config.cross_encoder_configs(),
+    }
+
+
 def run_batch_inference(
     input_dir: str | Path = "test/input",
     *,
@@ -290,6 +451,7 @@ def run_batch_inference(
     expected_count: int | None = None,
     validate_package: bool = True,
     clean_output: bool = True,
+    production_config_path: str | Path = DEFAULT_PRODUCTION_CONFIG_PATH,
 ) -> BatchRunReport:
     """Run batch inference, write JSON outputs, and package ``output.zip``."""
 
@@ -297,7 +459,9 @@ def run_batch_inference(
     output_root = Path(output_dir)
     zip_file = Path(zip_path)
     log_file = Path(log_path) if log_path is not None else None
-    model = pipeline or build_default_pipeline()
+    model = pipeline or build_pipeline_from_production_config(
+        production_config_path
+    )
     reset_reports = getattr(model, "reset_run_reports", None)
     if callable(reset_reports):
         reset_reports()
@@ -340,6 +504,16 @@ def run_batch_inference(
         if callable(assertion_reporter)
         else None
     )
+    production_config_reporter = getattr(
+        model,
+        "production_configuration_report",
+        None,
+    )
+    production_configuration = (
+        production_config_reporter()
+        if callable(production_config_reporter)
+        else None
+    )
     return BatchRunReport(
         input_dir=str(input_root),
         output_dir=str(output_root),
@@ -353,6 +527,7 @@ def run_batch_inference(
         files=tuple(results),
         candidate_linking=candidate_linking,
         assertion_prediction=assertion_prediction,
+        production_configuration=production_configuration,
     )
 
 

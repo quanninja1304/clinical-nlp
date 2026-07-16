@@ -174,7 +174,10 @@ test/
     `-- ...
 ```
 
-Run the shipped rule path (no weight dependency):
+The default command loads the versioned US-016 production configuration from
+`configs/tuning/selected_thresholds.json`. Configuration A selects the shipped
+rule/rule/alias path and has no weight dependency. The batch report records the
+config ID, version, SHA-256, and any explicit CLI overrides:
 
 ```powershell
 python scripts/run_batch_inference.py `
@@ -274,6 +277,8 @@ python scripts/verify/eval_candidate_linking.py --method llm_vs_cross_encoder
 python scripts/verify/check_us014.py --device cuda
 python scripts/verify/check_us017.py --device cuda
 python scripts/verify/error_analysis_report.py
+python scripts/verify/error_analysis_report.py --pipeline final
+python scripts/verify/compare_pareto_configurations.py
 python scripts/verify/build_stress_eval.py
 python scripts/verify/check_stress_eval.py
 python scripts/verify/check_test_set_leakage.py --scope stress_eval

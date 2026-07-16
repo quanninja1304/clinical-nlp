@@ -1,0 +1,450 @@
+{
+  "schema_version": "clinical-nlp-us016-evidence-v1",
+  "story": "US-016",
+  "status": "executed_and_selected",
+  "recorded_at": "2026-07-16T13:45:07+07:00",
+  "source_commit_before_us016": "4a517d3a0282f99e70a66b0e6f78bb8e9e4f1c03",
+  "execution_scope": {
+    "story_type": "evidence_synthesis_threshold_selection_and_runtime_integration",
+    "new_model_training_performed": false,
+    "fresh_execution": [
+      "Configuration A rule/rule/alias on internal dev with the official score simulator",
+      "candidate threshold sweep and final-pipeline error analysis on internal dev",
+      "strict production-config loading and batch clean-room rehearsal",
+      "repository tests, runtime guard, and leakage guards"
+    ],
+    "reused_executed_evidence": [
+      "US-013 neural extraction ablation",
+      "US-014 local LLM assertion and fixed-pool reranking runs",
+      "US-015 embedding retrieval build/evaluation",
+      "US-017 cross-encoder training/evaluation",
+      "US-018 frozen private-like stress evaluation"
+    ]
+  },
+  "data_governance": {
+    "selection_dataset": "data/training/splits/dev.jsonl",
+    "selection_documents": 4,
+    "selection_entities": 9,
+    "official_test_usage": "forbidden",
+    "input_zip_used_for_training": false,
+    "input_zip_used_for_threshold_tuning": false,
+    "input_zip_used_for_configuration_selection": false,
+    "stress_dataset_fingerprint_sha256": "1cadd17de8b760626e1073fe8f0a0974aea782c10f35ae6f729ba74394eade31",
+    "stress_documents": 10,
+    "stress_entities": 70,
+    "stress_role": "post_selection_diagnostic_only",
+    "stress_used_for_threshold_tuning": false,
+    "stress_used_for_prompt_selection": false,
+    "stress_used_for_configuration_selection": false,
+    "leakage_guard": {
+      "tuning": {
+        "passed": true,
+        "references_checked": 4,
+        "official_references": 0
+      },
+      "stress_eval": {
+        "passed": true,
+        "references_checked": 3,
+        "official_references": 0
+      }
+    }
+  },
+  "production_config": {
+    "path": "configs/tuning/selected_thresholds.json",
+    "schema_version": "clinical-nlp-production-config-v1",
+    "config_version": "1.0.0",
+    "config_id": "us016-production-a-rule-rule-alias-v1",
+    "selected_configuration": "A",
+    "sha256": "57ba49b4803a12913910f04447ab5d62d38c791ecec9a121559a356c7f139a80",
+    "status": "selected",
+    "uses_external_api": false,
+    "network_required": false,
+    "normal_inference_credentials": [],
+    "selected_pipeline": {
+      "extraction": "rule",
+      "assertions": "rule",
+      "candidate_linking": "alias",
+      "reranker": "none"
+    },
+    "normal_inference": {
+      "model_weights_required": false,
+      "gpu_required": false,
+      "fallback_quality_attributed_to_ablation": false
+    },
+    "consumers": {
+      "us008_batch": "implemented through clinical_nlp.runtime.production and clinical_nlp.batch.inference",
+      "us012_freeze": "not yet implemented; contract requires this same loader and config"
+    }
+  },
+  "selected_and_retained_thresholds": {
+    "extraction": {
+      "selected_method": "rule",
+      "per_type_threshold_support_implemented": true,
+      "application_order": "filter by entity type before overlap merge",
+      "neural_thresholds_active": false,
+      "neural_ablation_thresholds": {
+        "TRIỆU_CHỨNG": 0.0,
+        "TÊN_XÉT_NGHIỆM": 0.0,
+        "KẾT_QUẢ_XÉT_NGHIỆM": 0.0,
+        "CHẨN_ĐOÁN": 0.0,
+        "THUỐC": 0.0
+      },
+      "decision": "Do not invent post-hoc per-type values on the tiny dev set; retain the permissive existing neural-ablation cutoff while rule remains selected."
+    },
+    "assertions": {
+      "selected_method": "rule",
+      "llm_gate_active": false,
+      "retained_lab_llm_confidence_threshold": 0.8,
+      "invalid_response_action": "atomic_rule_baseline_fallback",
+      "decision": "The predeclared 0.8 gated arm tied rule on tiny dev but adds runtime and strict-output risk; retain it only as a lab ablation."
+    },
+    "candidate_linking": {
+      "selected_method": "alias",
+      "diagnosis": {
+        "entity_type": "CHẨN_ĐOÁN",
+        "terminology": "icd10",
+        "threshold": 0.5,
+        "max_candidates": 5,
+        "retrieval_threshold": 0.25,
+        "embedding_top_k": 20,
+        "embedding_threshold": 0.7,
+        "cross_encoder_threshold": 0.55
+      },
+      "medication": {
+        "entity_type": "THUỐC",
+        "terminology": "rxnorm",
+        "threshold": 0.8,
+        "max_candidates": 3,
+        "retrieval_threshold": 0.25,
+        "embedding_top_k": 20,
+        "embedding_threshold": 0.8,
+        "cross_encoder_threshold": 0.5
+      },
+      "decision": "Preserve the dev-calibrated US-010/015/017 values; alias ties or exceeds every heavier arm and is selected for both terminologies."
+    }
+  },
+  "component_evidence": {
+    "US-013": {
+      "path": "docs/stories/epics/E01-clinical-nlp-core/US-013-neural-ner-evidence.json",
+      "metric": "official score simulator text_score",
+      "dev": {
+        "rule": 1.0,
+        "neural": 0.13333333333333333,
+        "rule_neural_hybrid": 0.8181818181818182
+      },
+      "selected": "rule",
+      "neural_parameter_count": 134742539,
+      "license_revision_risk": "license, base revision, and source hash are not recorded in US-013 evidence"
+    },
+    "US-014": {
+      "path": "docs/stories/epics/E01-clinical-nlp-core/US-014-self-hosted-llm-adapter-evidence.json",
+      "metric": "official score simulator assertions_score and candidates_score",
+      "assertion_dev": {
+        "rule": 1.0,
+        "qwen3_4b_pure": 0.9444444444444444,
+        "qwen3_4b_gated_0_8": 1.0,
+        "qwen3_8b_pure": 0.9444444444444444,
+        "qwen3_8b_gated_0_8": 1.0
+      },
+      "candidate_dev": {
+        "alias": 1.0,
+        "cross_encoder": 0.8333333333333333,
+        "qwen3_4b_fixed_pool_rerank": 1.0
+      },
+      "selected": {
+        "assertions": "rule",
+        "candidates": "alias",
+        "retained_llm": "Qwen/Qwen3-4B-Instruct-2507",
+        "retained_llm_role": "lab_only"
+      }
+    },
+    "US-015": {
+      "path": "docs/stories/epics/E01-clinical-nlp-core/US-015-embedding-candidate-retrieval-evidence.json",
+      "metric": "official score simulator candidates_score",
+      "seed_plus_dev": {
+        "alias": 1.0,
+        "embedding": 1.0,
+        "combined": 1.0
+      },
+      "selection_role": "ablation context only; the persisted embedding thresholds were calibrated on dev only",
+      "selected_by_terminology": {
+        "icd10": "alias",
+        "rxnorm": "alias"
+      }
+    },
+    "US-017": {
+      "path": "docs/stories/epics/E01-clinical-nlp-core/US-017-cross-encoder-reranker-evidence.json",
+      "metric": "official score simulator candidates_score",
+      "dev": {
+        "alias": 1.0,
+        "combined": 1.0,
+        "cross_encoder": 0.8333333333333333,
+        "cross_encoder_icd10": 0.6666666666666666,
+        "cross_encoder_rxnorm": 0.3333333333333333
+      },
+      "selected_by_terminology": {
+        "icd10": "alias",
+        "rxnorm": "alias"
+      }
+    }
+  },
+  "pareto_configurations": {
+    "A": {
+      "label": "lightest",
+      "pipeline": "rule/rule/alias",
+      "evidence_mode": "component synthesis plus fresh full internal-dev execution",
+      "dev_official_scores": {
+        "text_score": 1.0,
+        "assertions_score": 1.0,
+        "candidates_score": 1.0,
+        "final_score": 1.0
+      },
+      "fresh_dev_execution": {
+        "status": "completed",
+        "documents": 4,
+        "entities": 9,
+        "raw_offsets_preserved": true,
+        "p50_ms_per_document": 2.0276400027796626,
+        "p95_ms_per_document": 3.561891004210338,
+        "latency_scope": "per-document full inference after pipeline and terminology-index construction; excludes initialization; 4-document sample",
+        "model_weights_loaded": false,
+        "network_or_external_api_used": false
+      },
+      "strict_validity": {
+        "passed": true,
+        "json_schema_validity_rate": 1.0,
+        "identifier_integrity_failure_rate": 0.0
+      },
+      "peak_vram_bytes": 0,
+      "license_reproducibility_risk": "low; no third-party model weights in normal inference",
+      "decision": "selected"
+    },
+    "B": {
+      "label": "balanced",
+      "pipeline": "rule/gated-qwen3-4b-at-0.8/alias",
+      "evidence_mode": "same-dev executed component synthesis",
+      "dev_official_scores": {
+        "text_score": 1.0,
+        "assertions_score": 1.0,
+        "candidates_score": 1.0,
+        "final_score": 1.0
+      },
+      "runtime": {
+        "assertion_call_p50_ms": 369.584,
+        "assertion_call_p95_ms": 369.584,
+        "fallback_invocation_rate": 0.3333333333333333,
+        "latency_scope": "generated gated assertion calls only; not a synthetic end-to-end percentile",
+        "peak_vram_bytes": 8103613952
+      },
+      "strict_validity_on_dev": {
+        "passed": true,
+        "json_schema_validity_rate": 1.0,
+        "identifier_integrity_failure_rate": 0.0
+      },
+      "license_reproducibility_risk": "medium; Apache-2.0 notice/provisioning and an excluded 4B local checkpoint are required",
+      "failure_modes": [
+        "no internal-dev score gain over A",
+        "frozen diagnostic stress gated assertion arm failed strict JSON after starting"
+      ],
+      "decision": "rejected_for_production_retained_as_lab_ablation"
+    },
+    "C": {
+      "label": "quality_priority",
+      "pipeline": "rule/broad-qwen3-4b/qwen3-4b-fixed-pool-rerank",
+      "evidence_mode": "same-dev executed component synthesis; no synthetic end-to-end latency",
+      "dev_official_scores": {
+        "text_score": 1.0,
+        "assertions_score": 0.9444444444444444,
+        "candidates_score": 1.0,
+        "final_score": 0.9833333333333333
+      },
+      "runtime": {
+        "assertion_call_p50_ms": 371.688,
+        "assertion_call_p95_ms": 3078.374,
+        "rerank_call_p50_ms": 1007.086,
+        "rerank_call_p95_ms": 1285.207,
+        "latency_scope": "assertion and rerank call scopes differ and are intentionally not summed",
+        "maximum_observed_component_peak_vram_bytes": 9185282560,
+        "four_model_coresidency_peak_mib": 10102
+      },
+      "strict_validity_on_dev": {
+        "passed": true,
+        "assertion_json_schema_validity_rate": 1.0,
+        "candidate_json_schema_validity_rate": 1.0,
+        "candidate_identifier_integrity_failure_rate": 0.0
+      },
+      "license_reproducibility_risk": "medium-high; Apache-2.0 notice/provisioning, a 4B checkpoint, and two generation surfaces are required",
+      "failure_modes": [
+        "lower internal-dev assertion and final score than A",
+        "frozen diagnostic stress LLM rerank produced invalid JSON or identifiers",
+        "8B quality ceiling tied 4B assertion quality while using about twice the peak VRAM"
+      ],
+      "decision": "rejected"
+    }
+  },
+  "pareto_selection": {
+    "frontier": [
+      "A"
+    ],
+    "selected_configuration": "A",
+    "selection_inputs_include_stress": false,
+    "tie_break_order": [
+      "higher internal-dev official final_score",
+      "strict JSON/schema and identifier validity",
+      "local execution with uses_external_api=false",
+      "lower peak VRAM",
+      "lower measured latency and dependency complexity",
+      "lighter deterministic configuration"
+    ],
+    "justification": "A ties B at perfect internal-dev final_score, exceeds C, passes strict validity, and needs no GPU, model weights, network, API, or license-bearing weight redistribution for normal inference."
+  },
+  "post_selection_stress_diagnostics": {
+    "role": "diagnostic_only_not_tuning_or_selection",
+    "extraction_text_score": {
+      "rule": 0.5375478927203065,
+      "neural": 0.18359375,
+      "rule_neural_hybrid": 0.39805555555555555
+    },
+    "isolated_assertion_official_score": {
+      "rule": 0.85,
+      "qwen3_4b_pure": 0.9142857142857143,
+      "qwen3_4b_gated": null
+    },
+    "isolated_candidate_score": {
+      "alias": 1.0,
+      "embedding": 1.0,
+      "combined": 1.0,
+      "cross_encoder": 0.24019607843137247,
+      "qwen3_4b_llm_invalid_response_penalized": 0.6029411764705882
+    },
+    "end_to_end": {
+      "rule_rule_alias_final_score": 0.533886573196918,
+      "rule_gated_llm_alias": "failed",
+      "rule_llm_alias": "failed",
+      "rule_rule_llm_rerank_final_score": 0.39762283693318173,
+      "rule_rule_llm_rerank_valid_responses": 0,
+      "rule_rule_llm_rerank_invalid_responses": 10
+    },
+    "strict_failure_policy": "Started model/schema/identifier failures retain null or penalized strict-arm quality; no rule/alias fallback score is attributed to the failed arm.",
+    "extraction_risk": "Rule extraction stress text_score 0.537548 indicates brittleness on private-like longer notes, lab-result/symptom language, and raw Unicode offsets."
+  },
+  "hardware": {
+    "lab_gpu_available_at_us016_verification": {
+      "command": "/usr/bin/nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used,temperature.gpu,power.draw --format=csv,noheader,nounits",
+      "gpu": "NVIDIA GeForce RTX 3090 Ti",
+      "driver_version": "590.44.01",
+      "total_vram_mib": 24564,
+      "sampled_idle_memory_used_mib": 608,
+      "temperature_c": 51,
+      "power_draw_w": 35.69
+    },
+    "fresh_us016_selected_execution_device": "cpu",
+    "fresh_us016_gpu_memory_allocated_bytes": 0,
+    "reason": "The selected Configuration A is deliberately CPU-only; neural/LLM GPU measurements are reused from the actual RTX 3090 Ti executions in US-013/014/015/017/018."
+  },
+  "verification": {
+    "all_required_commands_executed": true,
+    "commands": [
+      {
+        "command": "./.conda/bin/python -m pytest tests",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "327 passed in 4.68s"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/check_runtime_constraints.py",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "6 models, 4 stages, 53 source files scanned, zero issues"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope tuning",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "4 references checked, zero official references, zero issues"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/check_test_set_leakage.py --scope stress_eval",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "3 references checked, zero official references, zero issues"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/compare_pareto_configurations.py",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "fresh Configuration A dev final_score 1.0; frontier [A]; selected A"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/error_analysis_report.py --pipeline final",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "20 candidate threshold experiments; persisted production config aligned; final score 1.0"
+      },
+      {
+        "command": "./.conda/bin/python scripts/verify/check_reproducibility_package.py",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "static package checks, Pareto/error-analysis rehearsal, default-config batch run, and package validation passed"
+      },
+      {
+        "command": "git diff --check",
+        "status": "passed",
+        "exit_code": 0,
+        "summary": "No whitespace errors after the final evidence update."
+      }
+    ]
+  },
+  "harness": {
+    "intake_id": 7,
+    "story_id": "US-016",
+    "story_status_at_evidence_write": "implemented",
+    "proof_flags": {
+      "unit": 1,
+      "integration": 1,
+      "e2e": 1,
+      "platform": 1
+    },
+    "decision_id": "0012",
+    "decision_verification": "passed",
+    "backlog_id": 1,
+    "backlog_relationship": "references",
+    "trace_ids": [
+      7,
+      8
+    ],
+    "detailed_trace_requirement": "met",
+    "matrix_query_status": "passed",
+    "backlog_query_status": "passed",
+    "decisions_query_status": "passed",
+    "gpu_tool_registry_query": "returned no rows despite a working local nvidia-smi; retained as Harness registry friction"
+  },
+  "decision": {
+    "production": "Configuration A: rule extraction, rule assertions, alias candidate linking",
+    "rejected": {
+      "B": "No dev quality gain; adds 4B latency/VRAM/provisioning and a strict-output failure surface.",
+      "C": "Lower dev final_score plus two costly generation surfaces and invalid stress reranking output."
+    },
+    "deadline_constrained_recommendation": "Proceed to US-012 freeze using Configuration A with the extraction risk explicitly recorded.",
+    "time_available_recommendation": "Create document-disjoint targeted extraction improvement/data-generation work before freeze; do not tune on input.zip or the frozen US-018 corpus."
+  },
+  "artifact_policy": {
+    "committed": "small code, config, tests, docs, and JSON evidence only",
+    "not_committed": [
+      ".conda/",
+      "__pycache__/",
+      ".pytest_cache/",
+      "harness.db",
+      "scripts/bin/harness-cli",
+      "input.zip",
+      "output/",
+      "output.zip",
+      "model weights",
+      "checkpoints",
+      "model caches",
+      "generated embedding indexes",
+      "binary artifacts",
+      "unrelated dirty Harness installer files"
+    ]
+  }
+}
